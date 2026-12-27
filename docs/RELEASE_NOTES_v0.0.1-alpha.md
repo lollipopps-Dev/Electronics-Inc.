@@ -2,7 +2,7 @@
 
 
 ### Play
-Download The `[ROM](https://github.com/lollipopps-Dev/Electronics-Inc./releases)` below and load it in RetroArch with the **mGBA** core. No BIOS needed.
+Download The `[ROM]’(https://github.com/lollipopps-Dev/Electronics-Inc./releases) below and load it in RetroArch with the **mGBA** core. No BIOS needed.
 
 ### What's in it
 - Playable intro: fix your first handheld, make a name, choose one of three locations
