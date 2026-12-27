@@ -15,14 +15,15 @@ if 'own' in sys.argv:                            # the endgame: a finished shop 
     e.close(); e = Emu(sram=s); boot(e); e.press('START', 20); e.press('A', 80); e.press('A', 60); e.press('A', 60); e.run(40); assert in_shop() and G(e, 'maker', 'B') == 1
 e.run(60); log = []; haggles = [0, 0]; f0, g0 = e.frame, u32('g_frame'); f, g = e.frame, g0; e.run(400); idle = 400-(u32('g_frame')-g); deals = 0
 assert G(e, 'loc', 'B') == loc and G(e, 'day', '<h') == 1
-was = [0, 0, 0]
+was = [0, 0, 0]; T = [('t_sales', 1), ('t_repair', 1), ('t_arcade', 1), ('t_web', 1), ('t_buys', -1), ('t_upg', -1)]
 for d in range(1, days+1):
+    morning = G(e, 'cash'); aside = 0
     if d > 1:                                    # morning: buy the two best lots, then an upgrade if rich
         e.run(60); e.press('A', 60); e.run(40); assert in_shop(), 'shop did not open'
         tp(e, 130, 82); e.run(20, 'UP'); e.press('A', 40)
         for i in range(G(e, 'nstock', 'B')):      # stand-in for workbench time: pay for parts, clear the fault
             a = e.sym['G']+OFF['stock']+6*i; fl = e.read(a+2, 1)[0]
-            if fl & 1: e.write(a+2, bytes([fl & ~1])); setG(e, 'cash', G(e, 'cash')-10)
+            if fl & 1: e.write(a+2, bytes([fl & ~1])); setG(e, 'cash', G(e, 'cash')-10); aside += 10
         for i in range(2):
             if G(e, 'cash') > 150 and G(e, 'nstock', 'B') < 5: e.press('A', 50)
             e.press('DOWN', 6)
@@ -48,7 +49,8 @@ for d in range(1, days+1):
         n = 0
         while not in_shop(): e.press('A', 20); n += 1; assert n < 60, 'haggle never ended'
         was = [G(e, q, '<H') for q in ('n_sold', 'n_bought', 'n_traded')]; deals += 1; e.run(16)
-    e.run(300); e.run(60)
+    e.run(300); e.run(60); rent = G(e, 'rent', '<H')*(100+12*((d-1)//7))//100; net = sum(G(e, n)*k for n, k in T)-rent
+    assert G(e, 'cash')-morning == net-aside, ('the results do not match the register', d, morning, G(e, 'cash'), net, aside)
     if d == days: snap()
     log.append((G(e, 'cash'), G(e, 'earned'), G(e, 'rep', '<h'), G(e, 'nstock', 'B')))
     n = 0

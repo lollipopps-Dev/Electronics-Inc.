@@ -127,11 +127,17 @@ def g_counter(s, L, r):
                 if DEV[i][3] in ('brick','slim','color','fold','duo'): mini(s, a+11, 123, r.choice([0,2,8]), r)
                 s.line(a+14, 114, a+17, 114, 'W5')
         s.rect(x+2, 109, w-4, 1, tm)
-    # register
-    rx = x+76
-    rc = [('W2','W3','W1'),('M2','M4','M1'),('W4','W5','W2'),('N0','W5','M2')][L]
-    s.box(rx, 96, 24, 11, rc[0], 'K0', rc[1], rc[2]); s.box(rx+3, 89, 14, 8, 'K1', 'K0'); s.rect(rx+5, 91, 10, 4, 'N3'); s.rect(rx+3, 103, 18, 1, 'K0')
-    for a in range(5): s.rect(rx+3+a*4, 99, 2, 2, ('W5','O4','R1')[a % 3])
+    # cash register: drawer, sloped keypad, receipt printer, display on a pole
+    X = x+72; bm, bl, bd, dk = [('W2','W3','W1','W1'), ('W3','W4','W2','W1'), ('W4','W5','W2','W1'), ('W0','W2','K2','M2')][L]
+    s.rect(X-1, 107, 36, 2, 'K1' if L else 'D1')                                  # shadow on the counter
+    s.box(X, 98, 34, 10, bd, 'K0', bm); s.rect(X+2, 100, 30, 6, bm); s.rect(X+2, 100, 30, 1, bl); s.rect(X+2, 105, 30, 1, bd)
+    s.rect(X+12, 102, 10, 2, 'K0'); s.rect(X+12, 103, 10, 1, dk); s.rect(X+27, 102, 2, 2, 'O4'); s.px(X+28, 103, 'K0')    # drawer pull and lock
+    s.poly([(X+3, 88), (X+30, 88), (X+32, 98), (X+1, 98)], 'K0'); s.poly([(X+4, 89), (X+29, 89), (X+31, 97), (X+2, 97)], bm); s.rect(X+4, 89, 26, 1, bl); s.rect(X+2, 97, 30, 1, bd)
+    for j in range(3):
+        for i in range(4): s.rect(X+5-j//2+i*4, 91+j*2, 3, 1, ('K1' if L < 3 else 'W5') if (i+j) % 4 else 'W0')
+        s.rect(X+22, 91+j*2, 3, 1, ('B3','O4','O4')[j]); s.rect(X+26+j//2, 91+j*2, 3, 1, ('R1','R1','G2')[j])
+    s.rect(X+5, 87, 9, 2, 'K0'); s.rect(X+6, 81, 7, 7, 'W5'); s.rect(X+6, 81, 1, 7, 'W4'); [s.rect(X+8, q, w_, 1, 'W2') for q, w_ in ((82, 4), (84, 3), (86, 4))]; s.px(X+7, 81, 'W3'); s.px(X+10, 81, 'W3')
+    s.rect(X+23, 87, 3, 2, 'K0'); s.box(X+16, 80, 17, 8, 'K2', 'K0', bd); s.rect(X+18, 82, 13, 4, 'G0'); [s.rect(X+q, 83, 2, 2, 'N3') for q in (19, 22, 25, 28)]
     # bits on the counter
     s.box(x+10, 97, 16, 8, 'K2', 'K0', 'P3'); mini(s, x+13, 104, 6, r)
     if L >= 1: s.rect(x+52, 100, 8, 5, 'W5'); s.rect(x+52, 100, 8, 1, 'W3'); s.rect(x+54, 102, 5, 1, 'B3')
@@ -252,7 +258,7 @@ def g_juke(s, L, r):
 GROUPS = [  # name, fn, rect, overhead-rows, levels
  ('shelf',   g_shelf,   (8, 8, 96, 64), 0, 4),
  ('bench',   g_bench,   (224, 8, 88, 64), 0, 4),
- ('counter', g_counter, (104, 88, 112, 48), 16, 4),
+ ('counter', g_counter, (104, 80, 112, 56), 24, 4),
  ('sign',    g_sign,    (104, 0, 120, 24), 0, 4),
  ('arcade',  g_arcade,  (232, 104, 80, 56), 32, 4),
  ('lounge',  g_lounge,  (8, 104, 80, 64), 32, 4),

@@ -3,7 +3,7 @@
 #include <string.h>
 #define DAY_FRAMES 7200              // 09:00 -> 21:00, ten frames per in-game minute
 #define NACT 6
-#define LANE 182
+#define FRONT 154                    // the aisle just behind the queue
 enum { A_OFF, A_WALK, A_BROWSE, A_PLAY, A_WAIT };
 enum { AREA_DOOR, AREA_SHELF, AREA_ARCADE, AREA_QUEUE };
 typedef struct { u8 on, look, dir, anim, state, area, slot, next, np, ip, emote, emote_t, leaving, kind, angry; s16 x, y, px[7], py[7]; s16 timer; u32 since; } Actor;   // x,y in 1/16 px
@@ -123,18 +123,18 @@ static void draw_world(void) {
 // ---------------------------------------------------------------- customers
 static void emote(Actor *a, int fx, int t) { a->emote = fx + 1; a->emote_t = t; }
 static void pt(Actor *a, int x, int y) { if (a->np < 7) { a->px[a->np] = x; a->py[a->np++] = y; } }
-static void go(Actor *a, int area, int slot) {
-  int x = a->x / 16; a->np = a->ip = 0;
-  if (a->area == AREA_SHELF) { pt(a, 96, 84); pt(a, 96, LANE); } else pt(a, x, LANE);
-  a->area = area; a->slot = slot; a->state = A_WALK;
-  if (area == AREA_SHELF) { pt(a, 96, LANE); pt(a, 96, 84); pt(a, 26 + slot * 26, 84); }
-  else if (area == AREA_ARCADE) { int cx = 246 + slot * 26; pt(a, cx, LANE); pt(a, cx, 172); }
-  else if (area == AREA_QUEUE) { int q = 132 + slot * 26; pt(a, q, LANE); pt(a, q, 141); }
-  else { pt(a, 160, LANE); pt(a, 160, 214); }
+static void go(Actor *a, int area, int slot) {          // the shortest way round the furniture
+  int x = a->x / 16, y = a->y / 16, from = a->area; a->np = a->ip = 0; a->area = area; a->slot = slot; a->state = A_WALK;
+  int lane = from == AREA_ARCADE || area == AREA_ARCADE ? 172 : FRONT;                  // straight past the cabinets, or along the counter
+  if (from == AREA_SHELF) { pt(a, 96, y); pt(a, 96, lane); } else pt(a, x, lane);
+  if (area == AREA_SHELF) { pt(a, 96, lane); pt(a, 96, 84); pt(a, 26 + slot * 26, 84); }
+  else if (area == AREA_ARCADE) pt(a, 246 + slot * 26, lane);
+  else if (area == AREA_QUEUE) { pt(a, 132 + slot * 26, lane); pt(a, 132 + slot * 26, 141); }
+  else { pt(a, 160, lane); pt(a, 160, 214); }
 }
 static int slot_taken(int area, int s) { for (int i = 1; i < NACT; i++) if (act[i].on && act[i].area == area && act[i].slot == s) return 1; return 0; }
 static int sellable(void) { for (int i = 0; i < G.nstock; i++) if (!(G.stock[i].flags & IF_BROKEN)) return 1; return 0; }
-static int can_do(int k) { return k == V_BUY ? sellable() : k == V_SELL ? G.nstock < stock_cap() : k == V_TRADE ? sellable() : job_free() >= 0; }
+static int can_do(int k) { return k == V_BUY ? sellable() : k == V_SELL ? G.nstock < stock_cap() && G.cash >= 20 : k == V_TRADE ? sellable() : job_free() >= 0; }
 static int pick_kind(int want) { if (want >= 0 && can_do(want)) return want; static const u8 alt[4] = {V_SELL, V_BUY, V_REPAIR, V_TRADE}; for (int i = 0; i < 4; i++) if (can_do(alt[i])) return alt[i]; return -1; }
 static void leave(Actor *a, int happy) { a->leaving = 1; if (happy >= 0) emote(a, happy ? FX_B_HAPPY : FX_B_MAD, 90); else a->emote = 0; go(a, AREA_DOOR, 0); }
 static void spawn(void) {
@@ -175,8 +175,12 @@ static int serve(void) {
   if (!b) return 0;
   int k = pick_kind(b->kind); if (k < 0) { toast("No room! Sell or scrap something."); leave(b, 0); return 0; }
   Visitor v = {k, b->look, rrange(3, 4) + (G.loc == L_MAPLE || G.loc == L_FROST) - (G.loc == L_NEON && rnd(2)), {0}, -1, b->angry};
+  if (k == V_SELL) {                     // people don't bring what you could never pay for
+    int n = 0; do v.theirs = random_item(G.rep / 25 + (G.loc == L_HARBOR) + 2 * (G.loc == L_FROST)); while (item_value(&v.theirs) * 6 / 10 > G.cash && ++n < 40);
+    if (n == 40) { if (sellable()) k = V_BUY; else if (job_free() >= 0) k = V_REPAIR; v.kind = k; }
+  }
   if (k == V_BUY || k == V_TRADE) { int best = -1; for (int i = 0; i < G.nstock; i++) { Item *it = &G.stock[i]; if (it->flags & IF_BROKEN) continue; int s = rnd(100) + it->cond * 8 + (look_trait[b->look] == TR_COLLECT && (is_console(it->type) || it->flags & IF_GOLD) ? 50 : 0) + (it->type == G.hot ? 60 : 0) - (it->type == G.cold ? 40 : 0); if (s > best) { best = s; v.mine = i; } } }
-  if (k != V_BUY) { do v.theirs = random_item(G.rep / 25 + (G.loc == L_HARBOR) + 2 * (G.loc == L_FROST)); while (k == V_TRADE && ((!G.maker && v.theirs.type == G.stock[v.mine].type) || v.theirs.flags & IF_BROKEN)); }
+  if (k == V_REPAIR || k == V_TRADE) { do v.theirs = random_item(G.rep / 25 + (G.loc == L_HARBOR) + 2 * (G.loc == L_FROST)); while (k == V_TRADE && ((!G.maker && v.theirs.type == G.stock[v.mine].type) || v.theirs.flags & IF_BROKEN)); }
   if (k == V_REPAIR) { v.theirs.flags = IF_BROKEN; if (v.theirs.cond > 3) v.theirs.cond = 3; }
   frame_hook = NULL; fade_out(10); int d = scene_haggle(&v); shop_load(); leave(b, d ? 1 : -1); return 1;
 }
@@ -226,6 +230,7 @@ int scene_shop(void) {
       if (--spawn_t <= 0 && clock_t_ < DAY_FRAMES - 700) {
         spawn(); int g = loc_info[G.loc].gap * (100 - 12 * G.upg[U_SIGN] - G.rep / 8) / 100; if (G.ad) g = g * (G.ad == 2 ? 62 : 80) / 100; if (G.event == EV_FEST) g = g * 65 / 100; if (G.event == EV_RAIN) g = g * (G.loc == L_MALL ? 80 : 135) / 100; spawn_t = rrange(g * 7 / 10, g * 13 / 10);
       }
+      if (clock_t_ == DAY_FRAMES - 1800 && G.cash < rent_today()) { char b[48]; toast(fmt(b, "Rent is $%d tonight! You have $%d.", rent_today(), G.cash > 0 ? G.cash : 0)); }
       if (clock_t_ == DAY_FRAMES - 600) toast("Almost closing time!");
       if (clock_t_ >= DAY_FRAMES) { ending = 1; toast("Closing time! Good work today."); for (int i = 1; i < NACT; i++) if (act[i].on && !act[i].leaving) leave(&act[i], -1); }
     } else if (++ending > 240) break;

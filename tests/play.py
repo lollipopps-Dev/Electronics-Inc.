@@ -9,6 +9,7 @@ def layout():
     f('magic', 4); f('rng', 4); f('owner', 11, 1); f('shop', 11, 1); f('look', 1); f('loc', 1); f('music', 1); f('manual', 2); f('cash', 4); f('earned', 4); f('day', 2); f('rep', 2)
     f('upg', 10, 1); f('nstock', 1); f('ad', 1); f('strikes', 1); f('rank', 1); f('stock', 18*6, 2); f('jobs', 4*8, 2); f('lots', 4*6, 2); f('lot_sold', 1); f('event', 1); f('hot', 1); f('cold', 1); f('trend', 48, 2); f('coins', 2)
     f('n_sold', 2); f('n_bought', 2); f('n_traded', 2); f('n_fixed', 2); f('rent', 2); f('seen', 4)
+    for n in ('t_sales', 't_buys', 't_repair', 't_arcade', 't_upg', 't_web'): f(n, 4)
     OFF.update(ach=324, des=328, maker=328+6*20, moves=329+6*20, sold_shops=330+6*20, tips=331+6*20, lease_day=332+6*20, own_sold=334+6*20)
 layout()
 def G(e, n, fmt='<i'): return struct.unpack(fmt, e.read(e.sym['G']+OFF[n], struct.calcsize(fmt)))[0]

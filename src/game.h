@@ -1,6 +1,6 @@
 #pragma once
 #include "engine.h"
-#define VERSION "v0.1.1 BETA"
+#define VERSION "v0.1.2 BETA"
 #define NAME_MAX 10
 #define NTYPES 24
 #define NDES 6            // the player's own models are item types NTYPES..NTYPES+NDES-1

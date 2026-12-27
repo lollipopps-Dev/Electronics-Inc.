@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.1.2-beta] - 2026-12-27
+
+### Fixed
+- Customers repeating "your register looks a bit empty" forever. Being short now costs a heart, close offers are settled for what you have, and at zero hearts they leave
+- Customers refusing the suggested price
+- The deal card showing profit that had not been earned yet as if it were cash. It now shows cash before and after, and says when the profit arrives
+- Customers walking back towards the door on their way from the shelves to the counter
+- The morning paper talking about building machines before you have your own brand
+
+### Changed
+- Cash register redrawn with a drawer, keypad, receipt and customer display
+- Sellers no longer bring machines far beyond what is in the register
+- You cannot offer more than you have
+- Evening results show cash at the start and end of the day
+- A warning before closing time if you cannot cover the rent
+
+### Compatibility
+- Saves from every earlier version open in this version
+
 ## [0.1.1-beta] - 2026-12-27
 
 ### Added

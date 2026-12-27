@@ -7,12 +7,12 @@
 **Run a retro handheld shop on your Game Boy Advance.**<br>
 Buy it broken. Fix it up. Haggle hard. Light up the neon.
 
-[![Version](https://img.shields.io/badge/version-0.1.1_beta-f04cc0)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.1.2_beta-f04cc0)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/platform-Game_Boy_Advance-7a44d0)](#play-it)
 [![RetroArch](https://img.shields.io/badge/RetroArch-mGBA_core-3e96ec)](#play-it)
 [![License](https://img.shields.io/badge/license-MIT-20c0b0)](LICENSE)
 
-[**Download the ROM**](rom/ElectronicsInc-v0.1.1-beta.gba?raw=true) · [What's new](#whats-new) · [Play it](#play-it) · [How to play](#how-to-play) · [Build it](#build-it-yourself)
+[**Download the ROM**](rom/ElectronicsInc-v0.1.2-beta.gba?raw=true) · [What's new](#whats-new) · [Play it](#play-it) · [How to play](#how-to-play) · [Build it](#build-it-yourself)
 
 </div>
 
@@ -42,6 +42,16 @@ It's 1998 and everyone is throwing out their old handhelds. You have a toolbox, 
 </table>
 
 ## What's new
+
+### v0.1.2 Beta
+
+| | |
+|---|---|
+| **Honest deal card** | Shows your cash before and after every deal. Green is money in hand, yellow is money you still have to earn |
+| **Short on cash?** | Customers settle for what you have if it's close. If not, it costs a heart and they leave in the end |
+| **Fair suggestions** | The starred price is always one they'll accept |
+| **Shorter walks** | Customers go straight from the shelves to the counter |
+| **A real cash register** | Redrawn with a drawer, keypad, receipt and customer display |
 
 ### v0.1.1 Beta
 
@@ -147,7 +157,7 @@ Rents are the usual price. What you pay depends on how well you negotiate, and i
 
 ## Play it
 
-1. Download [**`ElectronicsInc-v0.1.1-beta.gba`**](rom/ElectronicsInc-v0.1.1-beta.gba?raw=true) (13.5 MB).
+1. Download [**`ElectronicsInc-v0.1.2-beta.gba`**](rom/ElectronicsInc-v0.1.2-beta.gba?raw=true) (13.6 MB).
 2. In **RetroArch**, open *Online Updater → Core Downloader* and install **Nintendo - Game Boy Advance (mGBA)**.
 3. Choose *Load Content*, select the ROM, and pick the mGBA core.
 
@@ -171,8 +181,8 @@ Tested on RetroArch with the mGBA core. Other GBA emulators and flash cartridges
 ## How to play
 
 1. **Serve the queue.** Stand behind the counter and press **A**. The bubble shows what each customer wants: a bag to buy, **$** to sell, arrows to trade, a wrench for a repair.
-2. **Read the deal card.** It shows what the item is worth, what you paid and what you would make. Green is profit, red is a loss.
-3. **Haggle.** The price starts at the suggested amount, marked with a star. You can push further, but the meter shows the odds. A refusal costs a heart, an outrageous price costs two, and at zero they walk out.
+2. **Read the deal card.** It shows what the item is worth, what you paid, and your cash before and after. Green is profit in hand, yellow is profit you still have to earn by selling or fixing, red is a loss.
+3. **Haggle.** The price starts at the suggested amount, marked with a star, which they always accept. You can push further, but the meter shows the odds. A refusal costs a heart, an outrageous price costs two, and at zero they walk out.
 4. **Use the workbench.** Broken stock sells for less than half its value. The bench shows the parts cost and what you would gain. Customer jobs are due within two days.
 5. **Read the morning paper.** It tells you what is hot and what to buy cheap.
 6. **Reinvest at the terminal** by the window: order stock, buy upgrades, book ads.
@@ -231,6 +241,7 @@ The tests drive the ROM on the same mGBA libretro core that RetroArch uses (`sud
 ```sh
 python3 tests/bot.py 0 4      # play 4 days downtown, then check save and continue
 python3 tests/repairs.py      # take apart and fix every machine and design body, all 9 faults
+python3 tests/counter.py      # prices, hearts, cash and customer routes
 python3 tests/endgame.py      # max out, build a brand, move, sell the shop, start over
 python3 tests/manual.py       # the repair manual shows once, SELECT reopens it
 python3 tests/oldsave.py      # saves from v0.0.1 and v0.1.0 still open
