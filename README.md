@@ -7,12 +7,12 @@
 **Run a retro handheld shop on your Game Boy Advance.**<br>
 Buy it broken. Fix it up. Haggle hard. Light up the neon.
 
-[![Version](https://img.shields.io/badge/version-0.0.1_alpha-f04cc0)](../../releases)
+[![Version](https://img.shields.io/badge/version-0.0.1_alpha-f04cc0)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/platform-Game_Boy_Advance-7a44d0)](#play-it)
 [![RetroArch](https://img.shields.io/badge/RetroArch-mGBA_core-3e96ec)](#play-it)
 [![License](https://img.shields.io/badge/license-MIT-20c0b0)](LICENSE)
 
-[**Download the ROM**](../../releases) · [Play it](#play-it) · [How to play](#how-to-play) · [Build it](#build-it-yourself)
+[**Download the ROM**](rom/ElectronicsInc-v0.0.1-alpha.gba?raw=true) · [Play it](#play-it) · [How to play](#how-to-play) · [Build it](#build-it-yourself)
 
 </div>
 
@@ -66,7 +66,7 @@ It's 1998. Rain on the roof, a cardboard box in the attic, and a dozen dead hand
 
 ## Play it
 
-1. Download `ElectronicsInc-v0.0.1-alpha.gba` from [**Releases**](../../releases).
+1. Download [**`ElectronicsInc-v0.0.1-alpha.gba`**](rom/ElectronicsInc-v0.0.1-alpha.gba?raw=true) (8.3 MB).
 2. In **RetroArch**, open *Online Updater → Core Downloader* and install **Nintendo - Game Boy Advance (mGBA)**.
 3. Choose *Load Content*, select the ROM, and pick the mGBA core.
 
@@ -139,6 +139,7 @@ python3 tests/audio.py        # music never drops out and loops cleanly
 ### Project layout
 
 ```
+rom/      ready-to-play ROM
 src/      game and engine (C, plus a small startup file)
 tools/    art, music and ROM header generators (Python)
 tests/    headless emulator harness and play bots
