@@ -50,5 +50,5 @@ for d in range(1, days+1):
     while G(e, 'day', '<h') == d: e.press('A', 20); n += 1; assert n < 90, 'results never ended'
 sr = e.sram(); cash, day = G(e, 'cash'), G(e, 'day', '<h'); e.run(60); snap(); total, drop = e.frame-f0, (e.frame-f0)-(u32('g_frame')-g0)
 if len(sys.argv) > 3: sheet(I, sys.argv[3], 3)
-e.close(); e2 = Emu(sram=sr); e2.run(330); e2.press('START', 20); e2.press('A', 80); assert (G(e2, 'day', '<h'), G(e2, 'cash')) == (day, cash), 'save did not load'
+e.close(); e2 = Emu(sram=sr); boot(e2); e2.press('START', 20); e2.press('A', 80); assert (G(e2, 'day', '<h'), G(e2, 'cash')) == (day, cash), 'save did not load'
 print(f"loc {loc}: {deals} customers, deals closed at the suggested price {haggles[1]}/{haggles[0]}, evenings (cash, earned, rep, stock) {log} | dropped {drop}/{total} frames, {idle}/400 while idling in shop | continue ok")

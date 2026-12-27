@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.1.1-beta] - 2026-12-27
+
+### Added
+- Two new repairs: loose battery and software bugs, for nine in total
+- Repair manual with a moving picture and three steps, shown the first time each repair comes up. SELECT opens it again before a repair starts
+- Longer opening animation, which A or START skips
+- Checks that catch controls touching a screen, parts outside a shell, and bench text that does not fit
+
+### Changed
+- All 24 machines redrawn with cleaner outlines, shading, and lit controls on dark shells
+- Screws are on the back: turn the machine over to open and close it
+- Screens stay dark until the repaired machine powers on
+- Dead screen: the part moves slowly and steadily, near enough counts, and a miss can be retried
+- Cracked shell: glue flows only while A is held, the crack is gentler, and it runs across solid plastic
+- Consoles show a drive instead of a screen on the bench
+
+### Fixed
+- D-pads and buttons overlapping screens, and parts drawn outside the shell
+- Fees overlapping long fault names on the workbench list
+- Machines poking out of the "Work done" card
+
+### Compatibility
+- Saves from v0.0.1 and v0.1.0 open in this version
+
 ## [0.1.0-beta] - 2026-12-27
 
 First beta.

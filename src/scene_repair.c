@@ -1,5 +1,5 @@
 // The repair bench: take the machine apart, fix the one bad part, put it back together.
-// Seven faults, each with its own minigame that returns a score from 0 to 100.
+// Nine faults, each with its own minigame that returns a score from 0 to 100.
 #include "game.h"
 #include <string.h>
 static int lvl;
@@ -87,9 +87,11 @@ static int cable(void) {
   return clampi(score, 0, 100);
 }
 // ---------------------------------------------------------------- the mat: parts, trays, screws
-static const char *const part_name[4] = {"SHELL", "BUTTONS", "SCREEN", "BOARD"};
+static int typ;
+static const char *pname(int p) { static const char *const n[4] = {"SHELL", "BUTTONS", "SCREEN", "BOARD"}; return p == 2 && is_console(typ) ? "DRIVE" : n[p]; }
 static struct { s16 at, to; } part[4];                 // 0 = in the machine, 256 = in its tray
-static u8 screw[4]; static int typ, care, shx;          // screw: 0 = tight .. 100 = out
+static int turn;                                        // 0 = facing up .. 128 = lying on its face
+static u8 lit; static u8 screw[4]; static int care, shx;          // screw: 0 = tight .. 100 = out
 static const u8 lay_of[4] = {1, 2, 3, 4}; static u8 mini[4];
 // A shrunken affine sprite costs the full hardware time of its big box, and four trays blow the per-line sprite budget.
 // So a part that rests in its tray is redrawn small in software and shown as one plain 64x64 sprite.
@@ -98,9 +100,10 @@ static int part_px(const u8 *s, int x, int y) {
   static const u8 w[4] = {8, 4, 8, 4}; static const u16 base[4] = {0, 64, 96, 128}; int q = (x > 63) + 2 * (y > 63); x &= 63; y &= 63;
   int t = base[q] + (y >> 3) * w[q] + (x >> 3), b = s[t * 32 + (y & 7) * 4 + ((x & 7) >> 1)]; return x & 1 ? b >> 4 : b & 15;
 }
+static const u8 *layer_src(int l) { return spr_parts + typ * PARTS_SIZE + (l == 3 && !lit ? 6 : l) * 4608; }
 static void part_mini(int p, int on) {
   if (mini[p] == on) return;
-  mini[p] = on; const u8 *s = spr_parts + typ * 23040 + lay_of[p] * 4608; u32 dst = OBJVRAM + (T_PARTS + lay_of[p] * 144) * 32;
+  mini[p] = on; const u8 *s = layer_src(lay_of[p]); u32 dst = OBJVRAM + (T_PARTS + lay_of[p] * 144) * 32;
   if (!on) { vcopy(s, dst, 4608); return; }
   memset(mini_px[p], 0, 2048); u8 *o = (u8 *)mini_px[p];
   for (int y = 0; y < 40; y++) for (int x = 0; x < 40; x++) {
@@ -118,18 +121,33 @@ static void part_draw(int layer, int p, int dx, int dy) {   // layers: 0 back, 1
 }
 static int moving(void) { int m = 0; for (int i = 0; i < 4; i++) { int d = part[i].to - part[i].at; if (d) { m = 1; int s = 14 + 3 * G.upg[U_TOOLS]; part[i].at += clampi(d, -s, s); } } return m; }
 static int hide = -1;
+static void screws_draw(int w, int sx) {
+  for (int i = 0; i < 4; i++) if (screw[i] < 100) { const u8 *q = dev_screws + typ * 8 + i * 2; obj(120 + (q[0] - 48) * w / 256 - 4 + sx, 18 + q[1] - 4 - (screw[i] > 60 ? (screw[i] - 60) / 8 : 0), S8, T_FX + (screw[i] / 12 & 1 ? FX_SCREW1 : FX_SCREW0), OP_UI, 1, 0); }
+}
+static void turned_draw(int sx) {                       // the closed machine at any angle, seen from above
+  static const s8 ox[4] = {-16, 32, -16, 32}, oy[4] = {-16, -16, 32, 32}; static const u8 sz[4] = {S64, S32x64, S64x32, S32}, tl[4] = {0, 64, 96, 128}, hw[4] = {32, 16, 32, 16}, hh[4] = {32, 32, 16, 16}, front[4] = {2, 3, 1, 0};
+  for (int p = 0; p < 4; p++) if (part[p].at) part_draw(lay_of[p], p, sx, 0);
+  int w = isin(64 + turn), aw = absi(w) < 12 ? 12 : absi(w), lift = isin(turn) / 32, flat = aw == 256; if (!flat) obj_affine2(4, aw, 256); if (w < 0) screws_draw(aw, sx);
+  for (int k = w < 0 ? 3 : 0; k < 4; k++) if (k == 3 || !part[front[k] - 1].at) for (int i = 0; i < 4; i++) obj(120 + sx + ox[i] * aw / 256 - hw[i], 66 - lift + oy[i] - hh[i], sz[i], T_PARTS + front[k] * 144 + tl[i], OP_DEVA, 2, flat ? 0 : OF_AFFN | 4 << 8);
+}
 static void mat_draw(void) {
   static const u8 lay[4] = {2, 3, 1, 4}, pi[4] = {P_BUTTONS, P_SCREEN, P_SHELL, P_BOARD}; int sx = shx ? (shx & 2) - 1 : 0; if (shx) shx--;
-  sparkle_step(0);
-  for (int i = 0; i < 4; i++) if (screw[i] < 100) { const u8 *q = dev_screws + typ * 8 + i * 2; obj(72 + q[0] - 4 + sx, 18 + q[1] - 4 - (screw[i] > 60 ? (screw[i] - 60) / 8 : 0), S8, T_FX + (screw[i] / 12 & 1 ? FX_SCREW1 : FX_SCREW0), OP_UI, 1, 0); }
+  sparkle_step(0); if (turn) { turned_draw(sx); return; }
   for (int i = 0; i < 4; i++) { int p = pi[i]; if (part[p].at && part[p].at != 256) part_draw(lay[i], p, sx, 0); }
   for (int i = 0; i < 4; i++) { int p = pi[i]; if ((!part[p].at || part[p].at == 256) && p != hide) part_draw(lay[i], p, sx, 0); }
   part_draw(0, -1, sx, 0);
 }
 static void mat_fade(int n) { for (int i = 0; i <= n; i++) { set_fade(i * 32 / n, 0); mat_draw(); frame(); } }
 static void tell(const char *s, const char *s2) { cv_panel(0, 120, 240, 40, C_CY); txt(10, 127, s, C_W); if (s2) txt(10, 142, s2, C_P5); }
-static void trays(void) { for (int i = 0; i < 4; i++) { int x = i & 1 ? 212 : 28, y = i & 2 ? 106 : 57; cv_rect(x - 22, y, 44, 9, 0); txtc(x, y, part_name[i], part[i].to ? C_Y : C_P3); } }
+static void trays(void) { for (int i = 0; i < 4; i++) { int x = i & 1 ? 212 : 28, y = i & 2 ? 106 : 57; cv_rect(x - 22, y, 44, 9, 0); txtc(x, y, pname(i), part[i].to ? C_Y : C_P3); } }
 static void mat_open(const char *title) { load_picture(matv_tiles, MATV_NTILES, matv_map); cv_clear(); cv_titlebar(0, 0, 240, title); trays(); }
+static void turn_over(const char *s, const char *s2) {   // flip the machine; s = NULL: no key needed
+  int back = turn == 0; u16 want = back ? K_RIGHT : K_LEFT;
+  if (s) { tell(s, s2); for (int f = 0;; f++) { rp_hint = want | H_TAP; obj(112 + (back ? 1 : -1) * (f / 4 % 6), 58, S16, T_FX + (back ? FX_A_RIGHT : FX_A_LEFT), OP_UI, 0, 0); mat_draw(); u16 k = key_hit; frame(); if (k & want) break; } }
+  rp_hint = 0; sfx(SFX_BUY); int st = 4 + G.upg[U_TOOLS];
+  for (int a = 0, half = 0; a < 128;) { a += st; if (a > 128) a = 128; if (!half && a >= 64) { half = 1; vcopy(layer_src(back ? 5 : 0), OBJVRAM + T_PARTS * 32, 4608); } turn = back ? a : 128 - a; mat_draw(); frame(); }
+  sfx(SFX_STEP);
+}
 static void turn_screws(int out) {                     // hold A on each screw
   static const u8 ord[4] = {0, 1, 3, 2}; int step = 5 + 3 * G.upg[U_TOOLS], autod = G.upg[U_TOOLS] == 3; int hx = 200 * 16, hy = 100 * 16;
   for (int k = 0; k < 4; k++) {
@@ -146,10 +164,12 @@ static void turn_screws(int out) {                     // hold A on each screw
   rp_hint = 0;
 }
 static void teardown(int target, int tut) {
-  char b[64]; tell(tut ? "First, get inside. Hold " I_A " to undo each screw." : "Hold " I_A " to undo the screws", tut ? "Take your time. Screws don't mind waiting." : NULL); turn_screws(1);
+  char b[64]; turn_over("Screws are on the back. Turn it over: " I_RIGHT, tut ? "Every machine opens from behind." : NULL);
+  tell("Hold " I_A " to undo the screws", tut ? "Take your time. Screws don't mind waiting." : NULL); turn_screws(1);
+  turn_over("All loose! Turn it face up again: " I_LEFT, NULL);
   for (int p = 0; p < 4; p++) {
     if (p == target) continue;
-    int right = p & 1; u16 want = right ? K_RIGHT : K_LEFT; tell(fmt(b, "Pull out the %s: press %s", part_name[p], right ? I_RIGHT : I_LEFT), tut ? "Each part has its own tray." : NULL);
+    int right = p & 1; u16 want = right ? K_RIGHT : K_LEFT; tell(fmt(b, "Pull out the %s: press %s", pname(p), right ? I_RIGHT : I_LEFT), tut ? "Each part has its own tray." : NULL);
     for (int f = 0;; f++) {
       rp_hint = want | H_TAP; obj(112 + (right ? 1 : -1) * (f / 4 % 6), 58, S16, T_FX + (right ? FX_A_RIGHT : FX_A_LEFT), OP_UI, 0, 0); mat_draw(); u16 k = key_hit; frame();
       if (k & want) break; if (k & (K_LEFT | K_RIGHT)) { sfx(SFX_ERR); shx = 10; care -= 4; }
@@ -162,32 +182,37 @@ static void assemble(int target, int tut) {
   for (int k = 0; k < 4; k++) {
     int p = ord[k]; if (p == target) continue;
     int left = 0; for (int i = 0; i < 4; i++) left += part[i].at != 0;
-    tell(tut || left == 1 ? fmt(b, "Now put back the %s", part_name[p]) : left == 3 ? "Which part goes in first?" : "And what goes in next?", "D-pad: choose a tray   " I_A ": place it");
+    tell(tut || left == 1 ? fmt(b, "Now put back the %s", pname(p)) : left == 3 ? "Which part goes in first?" : "And what goes in next?", "D-pad: choose a tray   " I_A ": place it");
     for (int f = 0;; f++) {
       int s = cy * 2 + cx; rp_hint = s == p ? K_A | H_TAP : ((p & 1) != cx ? (cx ? K_LEFT : K_RIGHT) : (cy ? K_UP : K_DOWN)) | H_TAP;
       obj((cx ? 212 : 28) + 6, (cy ? 92 : 43) + 2 + isin(f * 6) / 100, S16, T_FX + FX_CURSOR, OP_UI, 0, 0); mat_draw(); u16 h = key_hit; frame();
       if (h & K_LEFT && cx) { cx = 0; sfx(SFX_MOVE); } if (h & K_RIGHT && !cx) { cx = 1; sfx(SFX_MOVE); } if (h & K_UP && cy) { cy = 0; sfx(SFX_MOVE); } if (h & K_DOWN && !cy) { cy = 1; sfx(SFX_MOVE); }
-      if (h & K_A) { if (s == p) break; sfx(SFX_ERR); if (part[s].at) { shx = 10; care -= 5; tell(fmt(b, "Not yet! The %s goes in before that.", part_name[p]), "D-pad: choose a tray   " I_A ": place it"); } }
+      if (h & K_A) { if (s == p) break; sfx(SFX_ERR); if (part[s].at) { shx = 10; care -= 5; tell(fmt(b, "Not yet! First comes the %s.", pname(p)), "D-pad: choose a tray   " I_A ": place it"); } }
     }
     sfx(SFX_BUY); part[p].to = 0; rp_hint = 0; while (moving()) { mat_draw(); frame(); } sfx(SFX_OK); sparkle_burst(120, 66, 5); trays();
   }
-  tell("Close it up. Hold " I_A " to tighten the screws", NULL); turn_screws(0);
+  turn_over("All in! Turn it over: " I_RIGHT, NULL); tell("Hold " I_A " to tighten the screws", NULL); turn_screws(0); turn_over(NULL, NULL);
 }
 // ---------------------------------------------------------------- minigames that happen right on the mat
-static int panel_fit(void) {                           // stop the drifting screen on the centre lines, twice
-  int tot = 0; char b[40];
-  for (int r = 0; r < 2; r++) {
-    int ph = rnd(256), dx = 0, dy = -26, ax = 0; tell(r ? "Now the glass. Same again!" : "Press " I_A " when the new screen lines up", NULL); cv_rect(120, 20, 1, 92, C_CY);
-    for (int f = 0, hold = 0;; f++) {
-      int sp = 6 - lvl + r; if (sp < 2) sp = 2; if (!hold) { ph += sp; if (ax == 0) dx = isin(ph) * 38 / 256; else dy = isin(ph) * 24 / 256; }
-      int d = ax ? dy : dx, nd = ax ? isin(ph + sp) * 24 / 256 : isin(ph + sp) * 38 / 256; (void)d; rp_hint = !hold && absi(nd) <= 1 ? K_A | H_TAP : 0;
-      hide = P_SCREEN; int save = part[P_SCREEN].at; part_draw(3, -1, dx, dy); hide = P_SCREEN; mat_draw(); part[P_SCREEN].at = save; u16 k = key_hit; frame();
-      if (hold && --hold == 0) { ph = rnd(256); if (++ax == 2) break; cv_rect(120, 20, 1, 92, 0); cv_rect(74, 66, 92, 1, C_CY); }
-      else if (!hold && k & K_A) { int e = absi(ax ? dy : dx) * (ax ? 3 : 2), s = clampi(106 - e * 7 + lvl * 2, 0, 100); tot += s; hold = 26; sfx(s >= 90 ? SFX_COIN : s > 50 ? SFX_OK : SFX_ERR); if (s > 80) sparkle_burst(120 + dx, 66 + dy, 6); cv_rect(8, 141, 200, 10, C_BG); txt(10, 142, s >= 92 ? "PERFECT!" : fmt(b, "%d%% straight", s), s >= 70 ? C_Y : C_O); }
+static int panel_fit(void) {                           // stop the sliding screen on the centre lines
+  int tot = 0; char b[64];
+  for (int ax = 0; ax < 2; ax++) {
+    int amp = ax ? 22 * 16 : 34 * 16, p = -amp, v = 15 - lvl * 2, hold = 0, dx = 0, dy = -22;      // steady and slow: under one pixel per frame
+    tell(ax ? "Now up and down. Press " I_A " at the line!" : fmt(b, "Press " I_A " when the %s is on the line", is_console(typ) ? "drive" : "screen"), "Close is fine. Miss it? Just try again.");
+    if (ax) { cv_rect(66, 66, 108, 1, C_CY); cv_rect(64, 62, 4, 9, C_GR); cv_rect(172, 62, 4, 9, C_GR); } else { cv_rect(120, 18, 1, 98, C_CY); cv_rect(116, 18, 9, 3, C_GR); cv_rect(116, 114, 9, 3, C_GR); }
+    for (;;) {
+      if (!hold) { p += v; if (p >= amp) { p = amp; v = -absi(v); } if (p <= -amp) { p = -amp; v = absi(v); } }
+      int d = p / 16; if (ax) { dx = 0; dy = d; } else dx = d;
+      rp_hint = !hold && absi(d) <= 1 ? K_A | H_TAP : 0; hide = P_SCREEN; part_draw(3, -1, dx, dy); mat_draw(); u16 k = key_hit; frame();
+      if (hold) { if (--hold == 0) break; }
+      else if (k & K_A) {
+        int e = absi(d); if (e > 12) { sfx(SFX_ERR); shx = 8; care -= 2; cv_rect(8, 126, 224, 28, C_BG); txt(10, 127, "Too far off. Have another go!", C_O); continue; }
+        int s = e <= 3 ? 100 : 100 - (e - 3) * 5; tot += s; hold = 30; sfx(s >= 90 ? SFX_COIN : SFX_OK); sparkle_burst(120 + dx, 66 + dy, 6); cv_rect(8, 126, 224, 28, C_BG); txt(10, 127, e <= 3 ? "PERFECT!" : "Nice fit!", C_Y);
+      }
     }
-    cv_rect(74, 66, 92, 1, 0); hide = -1; sfx(SFX_BUY);
+    if (ax) { cv_rect(64, 62, 112, 9, 0); } else cv_rect(116, 18, 9, 99, 0);
   }
-  return tot / 4;
+  hide = -1; sfx(SFX_BUY); return tot / 2;
 }
 static int pads(void) {                                 // watch the pads light up, then repeat
   static const u8 fx[4] = {FX_A_UP, FX_A_RIGHT, FX_A_DOWN, FX_A_LEFT}; static const u16 key[4] = {K_UP, K_RIGHT, K_DOWN, K_LEFT}; static const s8 px[4] = {0, 24, 0, -24}, py[4] = {-24, 0, 24, 0}; int score = 100; u8 seq[6];
@@ -222,43 +247,142 @@ static int voltage(void) {                              // keep the needle insid
   }
   cv_rect(16, 88, 208, 24, 0); trays(); return clampi(in * 108 / T, 0, 100);
 }
-static int crack(void) {                                // steer the glue along the crack
-  int a = 5 + (int)rnd(4), ph = rnd(256), y = 66 * 16, err = 0, n = 0; tell("Glue the crack: steer with " I_UP I_DOWN, NULL); char b[16];
-  #define CRK(x) (66 + isin(((x) - 80) * a / 2 + ph) * 9 / 256 + isin((x) * 7) * 3 / 256)
-  for (int x = 80; x < 160; x++) { cv_rect(x, CRK(x) - 1, 1, 3, C_K); cv_px(x, CRK(x), C_R); }
-  y = CRK(80) * 16;
-  for (int f = 0; f < 60; f++) { obj(80 - 1, y / 16 - 31, S32, T_FX + FX_PEN, OP_UI, 0, 0); mat_draw(); frame(); }
-  int sp = 7 - lvl; for (int f = 0, x = 80; x < 160; f++) {
-    y += (key_held & K_DOWN ? 14 : 0) - (key_held & K_UP ? 14 : 0); y = clampi(y, 48 * 16, 86 * 16); int t = CRK(x + 1), d = absi(y / 16 - CRK(x)); rp_hint = y / 16 < t ? K_DOWN : y / 16 > t ? K_UP : 0;
-    if (f % sp == 0) { cv_rect(x, y / 16 - 1, 1, 3, d <= 2 + lvl / 2 ? C_CY : C_O); err += clampi((d - 1 - lvl / 2) * 14, 0, 100); n++; x++; if (x % 6 == 0) sfx(SFX_SIZZLE); cv_rect(170, 140, 60, 12, C_BG); txt(172, 142, fmt(b, "%d%%", 100 - err / n), C_Y); cv_bar(12, 141, 150, 10, x - 80, 80, C_CY); }
-    obj(x - 1, y / 16 - 31, S32, T_FX + FX_PEN, OP_UI, 0, 0); mat_draw(); frame();
+static int crack(void) {                                // hold A to lay glue, steer along the crack, stop whenever you like
+  const u8 *q = dev_crack + typ * 4; int X0 = 72 + q[0], X1 = 72 + q[1], cy = 18 + q[2], ph = rnd(256), n = 0, err = 0, tol = 3 + lvl / 2; char b[16];
+  tell("The crack runs across the back...", NULL); turn_over(NULL, NULL); tell("Hold " I_A " to squeeze the glue. Steer: " I_UP I_DOWN, NULL);
+  #define CRK(x) (cy + isin(((x) - X0) * 3 + ph) * 4 / 256 + isin((x) * 11) / 256)
+  for (int x = X0; x < X1; x++) { cv_rect(x, CRK(x) - 1, 1, 3, C_K); cv_px(x, CRK(x), C_R); }
+  int y = CRK(X0) * 16, t = 0; for (int x = X0; x < X1;) {
+    y += (key_held & K_DOWN ? 10 : 0) - (key_held & K_UP ? 10 : 0); y = clampi(y, (cy - 14) * 16, (cy + 14) * 16);
+    int on = key_held & K_A, aim = CRK(x + 1 < X1 ? x + 1 : x), d = absi(y / 16 - CRK(x)); rp_hint = K_A | (y / 16 < aim ? K_DOWN : y / 16 > aim ? K_UP : 0);
+    if (on && ++t >= 5) { t = 0; cv_rect(x, y / 16 - 1, 1, 3, d <= tol ? C_CY : C_O); err += clampi((d - tol) * 10, 0, 100); n++; x++; if (x % 6 == 0) sfx(SFX_SIZZLE);
+      cv_rect(170, 140, 60, 12, C_BG); txt(172, 142, fmt(b, "%d%%", 100 - err / n), C_Y); cv_bar(12, 141, 150, 10, x - X0, X1 - X0, C_CY); }
+    obj(x - 1, y / 16 - 31 - (on ? 0 : 3), S32, T_FX + FX_PEN, OP_UI, 0, 0); mat_draw(); frame();
   }
-  for (int i = 0; i < 40; i++) { if (i == 5) sparkle_burst(120, 66, 14); mat_draw(); frame(); }
-  cv_rect(72, 40, 96, 60, 0); return 100 - err / n;
+  rp_hint = 0; for (int i = 0; i < 40; i++) { if (i == 5) sparkle_burst(120, cy, 14); mat_draw(); frame(); }
+  cv_rect(X0 - 2, cy - 18, X1 - X0 + 4, 36, 0); turn_over(NULL, NULL); return 100 - err / n;
+}
+// ---------------------------------------------------------------- loose battery: match the plugs to the sockets
+static const s16 plug_spr[3] = {FX_PLUGR, FX_PLUGB, FX_PLUGY}; static const u8 plug_col[3] = {C_R, C_B, C_Y}, sock_y[3] = {47, 67, 87};
+static void wires(const s8 *end, int cur, int cx, int cyy) {
+  cv_rect(90, 34, 66, 68, 0);
+  for (int i = 0; i < 3; i++) { int x = i == cur ? cx : end[i] >= 0 ? 144 : 104, y = i == cur ? cyy : end[i] >= 0 ? sock_y[end[i]] : sock_y[i], y0 = sock_y[i], xm = 94 + i * 4; if (i != cur && end[i] < 0) x = xm;
+    cv_rect(90, y0 - 1, xm - 90 + 2, 2, plug_col[i]); cv_rect(xm, y0 < y ? y0 - 1 : y - 1, 2, absi(y - y0) + 2, plug_col[i]); if (x > xm) cv_rect(xm, y - 1, x - xm, 2, plug_col[i]); }
+}
+static int battery(void) {
+  int sc = 100; char b[48]; static const char *const sign[3] = {"+", "-", "T"};
+  for (int r = 0; r < 2; r++) {
+    u8 sock[3] = {0, 1, 2}; s8 end[3] = {-1, -1, -1}; for (int i = 2; i > 0; i--) { int j = rnd(i + 1), t = sock[i]; sock[i] = sock[j]; sock[j] = t; }
+    int peek = r ? 130 + lvl * 25 : 0, cover = -1, sel = 1, cur = 0, x = 112 * 16, y = sock_y[1] * 16, slide = 0, first = 1, redraw = 1;
+    cv_rect(40, 32, 44, 72, C_K); cv_rect(41, 33, 42, 70, r ? C_P3 : C_GR); cv_rect(41, 33, 42, 10, C_BG); txtc(62, 34, is_console(typ) ? "POWER" : r ? "SAVE" : "3 VOLT", C_W); for (int i = 0; i < 3; i++) { cv_rect(80, sock_y[i] - 4, 10, 8, C_K); cv_rect(81, sock_y[i] - 3, 8, 6, plug_col[i]); txt(68, sock_y[i] - 4, sign[i], C_W); }
+    cv_rect(8, 126, 224, 28, C_BG); txt(10, 126, r ? "Remember these! The cover goes on soon." : "Match each plug to its socket", C_W);
+    while (cur < 3 || slide) {
+      if (peek && --peek == 0) { redraw = 1; sfx(SFX_STEP); cv_rect(8, 126, 224, 12, C_BG); txt(10, 126, "Now plug them in from memory", C_W); }
+      int hid = r && !peek; if (hid != cover || redraw) { cover = hid; redraw = 0; cv_rect(158, 34, 40, 68, C_K); cv_rect(159, 35, 38, 66, C_P1); for (int i = 0; i < 3; i++) { int open = !hid || end[sock[i]] == i; cv_rect(160, sock_y[i] - 8, 30, 16, C_K); cv_rect(161, sock_y[i] - 7, 28, 14, open ? plug_col[sock[i]] : C_P3); txtc(176, sock_y[i] - 4, open ? sign[sock[i]] : "?", C_W); } }
+      int busy = r && peek && first; if (!peek) first = 0;
+      u16 k = busy ? 0 : key_hit; rp_hint = 0; int oy = y;
+      if (cur < 3 && !slide) {
+        if (k & K_UP && sel) { sel--; sfx(SFX_MOVE); } if (k & K_DOWN && sel < 2) { sel++; sfx(SFX_MOVE); }
+        int near = absi(y - sock_y[sel] * 16) < 20; if (!busy) rp_hint = sock[sel] == cur ? (near ? K_A | H_TAP : 0) : (end[cur] < 0 && sock[0] == cur ? K_UP : sock[2] == cur ? K_DOWN : sel ? K_UP : K_DOWN) | H_TAP;
+        if (k & K_A) { if (sock[sel] == cur) slide = 1; else { sfx(SFX_ERR); sc -= 10; sparkle_burst(152, sock_y[sel], 6); if (r) { peek = 50; redraw = 1; } cv_rect(8, 126, 224, 12, C_BG); txt(10, 126, "Zap! Wrong socket.", C_O); } }
+      }
+      y += (sock_y[sel] * 16 - y) / 3; if (absi(y - sock_y[sel] * 16) < 8) y = sock_y[sel] * 16;
+      if (slide) { x += 64; if (x >= 144 * 16) { end[cur] = sel; slide = 0; x = 112 * 16; cur++; sfx(SFX_COIN); sparkle_burst(156, sock_y[sel], 6); redraw = 1; } }
+      if (oy != y || slide || redraw || !(g_frame & 15)) wires(end, cur, x / 16, y / 16);
+      cv_rect(8, 140, 224, 12, C_BG); if (cur < 3 && !busy) txt(10, 141, fmt(b, "%s plug:   " I_UP I_DOWN " choose    " I_A " plug in", cur == 0 ? "Red +" : cur == 1 ? "Blue -" : "Yellow T"), C_P5);
+      sparkle_step(0); for (int i = 0; i < 3; i++) if (end[i] >= 0) obj(144, sock_y[end[i]] - 8, S16, T_FX + plug_spr[i], OP_UI, 0, 0); if (cur < 3) obj(x / 16, y / 16 - 8, S16, T_FX + plug_spr[cur], OP_UI, 0, 0); frame();
+    }
+    for (int i = 0; i < 24; i++) { sparkle_step(0); for (int j = 0; j < 3; j++) obj(144, sock_y[end[j]] - 8, S16, T_FX + plug_spr[j], OP_UI, 0, 0); frame(); }
+  }
+  return clampi(sc, 0, 100);
+}
+// ---------------------------------------------------------------- software: find the bugs hiding in the code
+static void code_cell(int i, int v, int st) { static const char hx[] = "0123456789ABCDEF"; char b[3] = {hx[v >> 4], hx[v & 15], 0}; int x = 50 + i % 8 * 18, y = 35 + i / 8 * 14; cv_rect(x, y, 17, 13, st & 2 ? C_CY : C_BG); cv_rect(x + 1, y + 1, 15, 11, st & 1 ? C_R : C_BG); txtc(x + 8, y + 2, b, st & 1 ? C_W : C_GR); }
+static int bugs(void) {
+  enum { N = 6 }; u8 v[40]; for (int i = 0; i < 40; i++) v[i] = rnd(256);
+  cv_rect(44, 22, 152, 86, C_K); cv_rect(45, 23, 150, 84, C_CY); cv_rect(46, 24, 148, 82, C_BG); txt(50, 25, "GAME.ROM", C_P5); for (int i = 0; i < 40; i++) code_cell(i, v[i], 0);
+  int cur = 19, bug = 4, hop = 0, got = 0, T = 60 * 24 + lvl * 180, t0 = T, sc = 100, splat = 0, sp = 0; char b[24]; code_cell(cur, v[cur], 2);
+  while (got < N && T > 0) {
+    T--; int o = cur, ob = bug; u16 k = key_rep;
+    if (k & K_LEFT && cur % 8) cur--; if (k & K_RIGHT && cur % 8 < 7) cur++; if (k & K_UP && cur > 7) cur -= 8; if (k & K_DOWN && cur < 32) cur += 8; if (o != cur) { sfx(SFX_MOVE); code_cell(o, v[o], o == bug); }
+    if (key_hit & K_A) {
+      if (cur == bug) { got++; hop = 0; splat = 24; sp = bug; sfx(SFX_COIN); sparkle_burst(58 + bug % 8 * 18, 41 + bug / 8 * 14, 8); v[bug] = rnd(256); do bug = rnd(40); while (absi(bug % 8 - cur % 8) + absi(bug / 8 - cur / 8) < 3); }
+      else { sc -= 5; sfx(SFX_ERR); }
+    } else if (++hop >= 200 + lvl * 40) { hop = 0; int n = bug + (rnd(2) ? (bug % 8 < 7 ? 1 : -1) : (bug < 32 ? 8 : -8)); bug = n; sfx(SFX_SCRUB); }
+    if (ob != bug) code_cell(ob, v[ob], 0);
+    if (g_frame % 6 == 0) v[bug] = rnd(256);
+    code_cell(bug, v[bug], 1 | (cur == bug ? 2 : 0)); if (cur != bug) code_cell(cur, v[cur], 2);
+    rp_hint = (cur % 8 < bug % 8 ? K_RIGHT : cur % 8 > bug % 8 ? K_LEFT : cur / 8 < bug / 8 ? K_DOWN : cur / 8 > bug / 8 ? K_UP : K_A) | H_TAP;
+    cv_bar(12, 141, 150, 10, T, t0, T < t0 / 4 ? C_R : C_CY); cv_rect(168, 140, 64, 12, C_BG); txt(170, 142, fmt(b, "BUGS %d/%d", got, N), C_Y);
+    sparkle_step(0); if (splat) { splat--; obj(50 + sp % 8 * 18, 33 + sp / 8 * 14, S16, T_FX + FX_SPLAT, OP_UI, 0, 0); }
+    obj(50 + bug % 8 * 18 + (g_frame / 8 & 1), 25 + bug / 8 * 14, S16, T_FX + (g_frame / 6 & 1 ? FX_BUG1 : FX_BUG0), OP_UI, 0, 0); frame();
+  }
+  if (got == N) code_cell(bug, v[bug], 0);
+  rp_hint = 0; cv_rect(8, 126, 224, 28, C_BG); txt(10, 126, got == N ? "All clean! Installing the fix..." : "Out of time. Saving what we have...", C_W);
+  for (int f = 0; f < 60; f++) { cv_bar(12, 141, 216, 10, f, 59, C_GR); if (f % 10 == 0) sfx(SFX_TALK); sparkle_step(0); frame(); }
+  return clampi(sc * got / N, 0, 100);
+}
+// ---------------------------------------------------------------- the manual: explains each repair the first time it comes up
+static const char *const guide[NFAULT][3] = {
+  {"Hold " I_A " to heat the joint.", "Let go when the bar is in the GREEN.", "Yellow is perfect. Red burns it!"},
+  {"Move the sponge with the D-pad.", "Rub until every spot is gone.", "Hold " I_A " to scrub faster."},
+  {"Look at the row of arrows.", "Press them in order, left to right.", "Take care: a mistake costs points."},
+  {"The new part slides past a line.", "Press " I_A " when it is centered.", "Close is fine, and you can try again."},
+  {"Watch the pads light up.", "Press the same ones in the same order.", "Each round adds one more."},
+  {"Hold " I_LEFT " or " I_RIGHT " to push the needle.", "Keep it inside the green zone.", "Small taps work best."},
+  {"Hold " I_A " to squeeze out glue.", "Steer with " I_UP " and " I_DOWN " along the crack.", "Let go of " I_A " to stop and think."},
+  {"Pick a socket with " I_UP " and " I_DOWN ".", "Press " I_A " if color and sign match.", "Next, a cover hides them. Remember!"},
+  {"A bug hides in the code. Find it!", "Move onto it with the D-pad and press " I_A ".", "Be quick, bugs crawl around."},
+};
+static void demo(int k, int f) {                        // a small moving picture, inside 16..112 x 46..106
+  int t = f % 120, x = 64; static const u8 ar[4] = {FX_A_UP, FX_A_RIGHT, FX_A_DOWN, FX_A_LEFT};
+  if (k == 0) { int h = t < 70 ? t : 70; cv_rect(20, 92, 88, 8, C_K); cv_rect(21, 93, 86, 6, C_P1); cv_rect(77, 93, 18, 6, C_GR); cv_rect(83, 93, 6, 6, C_Y); cv_rect(95, 93, 12, 6, C_R); cv_rect(21, 95, h * 65 / 70, 2, C_O); obj(x - 9, 42 - (t > 70 ? 4 : 0), S32, T_FX + FX_IRON, OP_UI, 0, 0); obj(x - 16, 64, S16, T_FX + (t >= 70 ? FX_J_GOOD : FX_J_HOT), OP_UI, 0, 0); if (t == 71) sparkle_burst(x - 8, 72, 6); }
+  else if (k == 1) { obj(24 + t * 60 / 120, 66 + isin(t * 12) / 40, S16, T_FX + FX_SPONGE, OP_UI, 0, 0); for (int i = 0; i < 4; i++) if (24 + t * 60 / 120 < 26 + i * 18) obj(28 + i * 18, 66, S16, T_FX + FX_DIRT0, OP_UI, 0, 0); }
+  else if (k == 2) { int n = t / 24; for (int i = 0; i < 4; i++) obj(26 + i * 20, 72, S16, T_FX + (i < n ? FX_A_OK : ar[(i * 3 + 1) & 3]), OP_UI, 0, 0); if (n < 4) obj(26 + n * 20, 56, S16, T_FX + FX_DOWNPTR, OP_UI, 0, 0); }
+  else if (k == 3) { int d = t < 80 ? (80 - t) / 3 : 0; cv_rect(18, 48, 92, 56, C_BG); cv_rect(64, 48, 1, 56, C_CY); cv_rect(47 - d, 60, 34, 30, C_K); cv_rect(49 - d, 62, 30, 26, C_CY); cv_rect(51 - d, 76, 26, 10, C_B); if (t == 80) sparkle_burst(64, 74, 8); if (t >= 78) obj(90, 86, S16, T_FX + FX_A_OK, OP_UI, 0, 0); }
+  else if (k == 4) { static const s8 px[4] = {0, 20, 0, -20}, py[4] = {-18, 0, 18, 0}; int l = t < 90 ? (t / 30 * 3 + 1) & 3 : -1; if (t % 30 > 22) l = -1; for (int i = 0; i < 4; i++) obj(56 + px[i], 67 + py[i], S16, T_FX + (i == l ? FX_A_OK : ar[i]), OP_UI, 0, 0); }
+  else if (k == 5) { int z = 64 + isin(f) * 22 / 256, n = 64 + isin(f - 10) * 24 / 256; cv_rect(18, 66, 92, 18, C_K); cv_rect(19, 67, 90, 16, C_P1); cv_rect(z - 12, 67, 24, 16, C_GR); cv_rect(n - 1, 65, 3, 20, C_W); }
+  else if (k == 6) { int e = t < 90 ? t * 80 / 90 : 80; cv_rect(20, 62, 88, 30, C_P3); for (int i = 0; i < 80; i++) { int yy = 77 + isin(i * 5) * 6 / 256; cv_rect(24 + i, yy - 1, 1, 3, i < e ? C_CY : C_K); } obj(23 + e, 77 + isin(e * 5) * 6 / 256 - 31, S32, T_FX + FX_PEN, OP_UI, 0, 0); }
+  else if (k == 7) { int d = t < 60 ? 30 - t / 2 : 0; for (int i = 0; i < 2; i++) { cv_rect(80, 57 + i * 22, 24, 16, C_K); cv_rect(81, 58 + i * 22, 22, 14, i ? C_B : C_R); txtc(93, 61 + i * 22, i ? "-" : "+", C_W); obj(66 - (i ? d + 6 : d), 57 + i * 22, S16, T_FX + (i ? FX_PLUGB : FX_PLUGR), OP_UI, 0, 0); } }
+  else { static const char *const w[2] = {"4A 0F C3 91", "7E B2 18 D5"}; if (t == 0 || f == 0) { cv_rect(18, 48, 92, 56, C_BG); txt(34, 60, w[0], C_GR); txt(34, 82, w[1], C_GR); } if (t < 80) obj(62, 76 + (t / 8 & 1), S16, T_FX + (t / 6 & 1 ? FX_BUG1 : FX_BUG0), OP_UI, 0, 0); else { obj(62, 76, S16, T_FX + FX_SPLAT, OP_UI, 0, 0); if (t == 80) sparkle_burst(70, 84, 8); } int c = t < 60 ? 60 - t : 0; obj(62 - c / 2, 76 - c / 2, S16, T_FX + FX_RETICLE, OP_UI, 0, 0); }
+}
+static void manual(int k) {
+  char b[24]; cv_clear(); cv_rect(0, 0, 240, 160, C_BG); for (int i = 0; i < 240; i += 12) cv_rect(i, 0, 1, 160, C_P1);
+  cv_rect(5, 7, 230, 142, C_K); cv_rect(6, 5, 113, 142, C_W); cv_rect(121, 5, 113, 142, C_W); cv_rect(117, 5, 2, 142, C_G); cv_rect(121, 5, 2, 142, C_G); cv_rect(6, 145, 113, 2, C_G); cv_rect(121, 145, 113, 2, C_G);
+  cv_rect(6, 5, 111, 14, C_M); txt(12, 8, "REPAIR MANUAL", C_W); txtc(62, 25, fault_name(typ, k), C_K); cv_rect(16, 36, 92, 1, C_M);
+  cv_rect(14, 44, 100, 64, C_K); cv_rect(15, 45, 98, 62, C_P1); txtc(62, 114, dev_info[typ].name, C_K); txtc(62, 130, fmt(b, "- %d -", k * 2 + 1), C_K); txtc(178, 130, fmt(b, "- %d -", k * 2 + 2), C_K);
+  txt(129, 10, "HOW TO FIX IT", C_K); cv_rect(129, 20, 96, 1, C_M);
+  for (int i = 0; i < 3; i++) { int y = 27 + i * 34; cv_rect(128, y - 1, 11, 11, C_P1); txtc(134, y + 1, i == 0 ? "1" : i == 1 ? "2" : "3", C_W); txt_wrap(143, y, 86, guide[k][i], C_K, 999); }
+  cv_rect(0, 149, 240, 11, C_K); txtc(120, 151, I_A " got it, let's fix this", C_Y); sfx(SFX_BUY);
+  for (int f = 0;; f++) { if (f <= 10) set_fade(32 - f * 32 / 10, 0); rp_hint = f > 20 ? K_A | H_TAP : 0; sparkle_step(0); demo(k, f); u16 h = key_hit; frame(); if (f > 20 && h & (K_A | K_B | K_START)) break; }
+  rp_hint = 0; sfx(SFX_OK); fade_out(8); G.manual |= 1 << k;
 }
 // ---------------------------------------------------------------- one whole repair
 int scene_repair(int kind, const Item *it, const char *title) {
-  static const char *const how[7] = {"Hold " I_A " to heat, let go in the green!", "Rub the sponge over the dirt! " I_A " = faster", "Seat the ribbon cable: copy the arrows!", "", "", "", ""};
+  static const char *const how[NFAULT] = {"Hold " I_A " to heat, let go in the green!", "Rub the sponge over the dirt! " I_A " = faster", "Seat the ribbon cable: copy the arrows!", "", "", "", "", "", "Find each bug and squash it with " I_A};
   int tut = kind < 0; if (tut) kind = 0;
-  int target = faults[kind].part; lvl = tut ? 2 : G.upg[U_BENCH]; typ = it->type; care = 100; shx = 0; hide = -1; rp_hint = 0;
+  int target = faults[kind].part; lvl = tut ? 2 : G.upg[U_BENCH]; typ = it->type; care = 100; shx = 0; hide = -1; rp_hint = 0; turn = lit = 0; char tb[64];
   memset(part, 0, sizeof part); memset(mini, 0, sizeof mini); memset(screw, 0, sizeof screw);
-  video_reset(); set_fade(32, 0); mat_open(title); dma3(spr_parts + typ * 23040, (void *)(OBJVRAM + T_PARTS * 32), 23040);
+  video_reset(); set_fade(32, 0); mat_open(title); for (int l = 0; l < 5; l++) dma3(layer_src(l), (void *)(OBJVRAM + (T_PARTS + l * 144) * 32), 4608);
+  dma3(spr_rfx, (void *)(OBJVRAM + T_SIGN * 32), RFX_NTILES * 32);
   obj_pal(OP_DEVA, (it->flags & IF_GOLD ? pal_devgold : pal_dev) + typ * 16); obj_pal(OP_DEVB, pal_board); music(MUS_BENCH);
+  if (!(G.manual >> kind & 1)) { manual(kind); mat_open(title); }
   tell("", NULL); for (int i = 0; i <= 14; i++) { set_fade(32 - i * 32 / 14, 0); mat_draw(); frame(); }
   teardown(target, tut);
-  tell(faults[kind].part_msg, I_A " start the repair"); sfx(SFX_BELL);
-  for (int f = 0;; f++) { rp_hint = f > 20 ? K_A | H_TAP : 0; obj(112, 30 + isin(f * 6) / 70, S16, T_FX + FX_B_IDEA, OP_UI, 0, 0); if (f % 40 == 0) sparkle_burst(120, 66, 4); mat_draw(); u16 k = key_hit; frame(); if (f > 20 && k & K_A) break; }
+  again:
+  tell(kind == 3 && is_console(typ) ? "This drive is dead!" : fmt(tb, "%s", faults[kind].part_msg), I_A " start the repair     SELECT  manual"); sfx(SFX_BELL);
+  for (int f = 0;; f++) { rp_hint = f > 20 ? K_A | H_TAP : 0; obj(112, 30 + isin(f * 6) / 70, S16, T_FX + FX_B_IDEA, OP_UI, 0, 0); if (f % 40 == 0) sparkle_burst(120, 66, 4); mat_draw(); u16 k = key_hit; frame(); if (f > 20 && k & K_SELECT) { mat_fade(8); manual(kind); mat_open(title); for (int i = 0; i <= 8; i++) { set_fade(32 - i * 4, 0); mat_draw(); frame(); } goto again; } if (f > 20 && k & K_A) break; }
   sfx(SFX_OK); rp_hint = 0; int s;
-  if (kind < 3) {
+  if (kind < 3 || kind > 6) {
     mat_fade(8); load_picture(benchv_tiles, BENCHV_NTILES, benchv_map); head(title, how[kind]); fade_in(8);
-    s = kind == 0 ? solder(tut ? 3 : 5) : kind == 1 ? cleaning() : cable(); rp_hint = 0;
+    s = kind == 0 ? solder(tut ? 3 : 5) : kind == 1 ? cleaning() : kind == 2 ? cable() : kind == 7 ? battery() : bugs(); rp_hint = 0;
     fade_out(8); mat_open(title); tell("", NULL); for (int i = 0; i <= 8; i++) { set_fade(32 - i * 4, 0); mat_draw(); frame(); }
   } else s = kind == 3 ? panel_fit() : kind == 4 ? pads() : kind == 5 ? voltage() : crack();
   rp_hint = 0; sfx(SFX_WIN); sparkle_burst(120, 66, 14); assemble(target, tut);
   // ---- moment of truth
   s = s * clampi(care, 60, 100) / 100; const char *v = s >= 92 ? "PERFECT!" : s >= 70 ? "GREAT JOB" : s >= 45 ? "IT WORKS..." : "BOTCHED"; char b[24];
   tell("Power on...", NULL); for (int i = 0; i < 34; i++) { mat_draw(); frame(); }
-  sfx(s >= 45 ? SFX_POWER : SFX_SAD); if (s >= 45) for (int i = 8; i >= 0; i--) { set_fade(i * 2, 0x7FFF); mat_draw(); frame(); }
+  if (s >= 45) { lit = 1; vcopy(layer_src(3), OBJVRAM + (T_PARTS + 3 * 144) * 32, 4608); } sfx(s >= 45 ? SFX_POWER : SFX_SAD); if (s >= 45) for (int i = 8; i >= 0; i--) { set_fade(i * 2, 0x7FFF); mat_draw(); frame(); }
   if (s >= 70) sfx(SFX_WIN);
   cv_panel(0, 116, 240, 44, s >= 70 ? C_Y : s >= 45 ? C_CY : C_R); txt2(120 - txtw(v), 122, v, C_W, s >= 70 ? C_Y : s >= 45 ? C_CY : C_R); txtc(120, 144, fmt(b, "QUALITY %d%%", s), C_G);
   for (int i = 0; i < 150; i++) { rp_hint = i > 30 ? K_A | H_TAP : 0; if (s >= 70 && i % 12 == 0 && i < 72) sparkle_burst(rrange(80, 160), rrange(30, 100), 5); mat_draw(); u16 k = key_hit; frame(); if (i > 30 && k & K_A) break; }

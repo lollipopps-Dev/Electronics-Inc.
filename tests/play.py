@@ -6,7 +6,7 @@ def layout():
     o = 0
     def f(n, sz, al=None):
         nonlocal o; al = al or min(sz, 4); o = (o+al-1)//al*al; OFF[n] = o; o += sz
-    f('magic', 4); f('rng', 4); f('owner', 11, 1); f('shop', 11, 1); f('look', 1); f('loc', 1); f('music', 1); f('cash', 4); f('earned', 4); f('day', 2); f('rep', 2)
+    f('magic', 4); f('rng', 4); f('owner', 11, 1); f('shop', 11, 1); f('look', 1); f('loc', 1); f('music', 1); f('manual', 2); f('cash', 4); f('earned', 4); f('day', 2); f('rep', 2)
     f('upg', 10, 1); f('nstock', 1); f('ad', 1); f('strikes', 1); f('rank', 1); f('stock', 18*6, 2); f('jobs', 4*8, 2); f('lots', 4*6, 2); f('lot_sold', 1); f('event', 1); f('hot', 1); f('cold', 1); f('trend', 48, 2); f('coins', 2)
     f('n_sold', 2); f('n_bought', 2); f('n_traded', 2); f('n_fixed', 2); f('rent', 2); f('seen', 4)
 layout()
@@ -24,8 +24,14 @@ def follow(e, until, snap=None, every=0, limit=6000, clumsy=0):
         if every and t % every == 0: snap()
         if until(): return t
     raise AssertionError('repair never finished')
+def boot(e):
+    """skip the opening and wait until the title asks for START"""
+    for i in range(60):
+        if e.read(e.sym['title_ready'], 1)[0]: return
+        e.press('START', 30)
+    raise AssertionError('title never became ready')
 def intro(e, loc=0, snap=lambda: None, name=('RIGHT', 'A', 'DOWN', 'A', 'R', 'A')):
-    e.run(330); e.press('START', 20); e.press('START', 10); e.run(110); snap()
+    boot(e); e.press('START', 20); e.press('START', 10); e.run(110); snap()
     def talk(n):
         for i in range(n): e.press('A', 6); e.press('A', 10)
     talk(2); e.run(40)

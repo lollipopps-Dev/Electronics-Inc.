@@ -124,6 +124,8 @@ void obj_affine(int s, int sc, int ang) {
   oam[s * 4].aff = c * 256 / sc; oam[s * 4 + 1].aff = n * 256 / sc; oam[s * 4 + 2].aff = -n * 256 / sc; oam[s * 4 + 3].aff = c * 256 / sc;
 }
 
+void obj_affine2(int s, int sx, int sy) { oam[s * 4].aff = 65536 / sx; oam[s * 4 + 1].aff = oam[s * 4 + 2].aff = 0; oam[s * 4 + 3].aff = 65536 / sy; }
+
 // ---------------------------------------------------------------- canvas
 static inline void mark(int y0, int y1) { for (int r = clampi(y0, 0, 159) >> 3; r <= clampi(y1, 0, 159) >> 3; r++) cv_dirty |= 1u << r; }
 void cv_clear(void) { memset(canvas, 0, sizeof canvas); cv_dirty = 0xFFFFF; }

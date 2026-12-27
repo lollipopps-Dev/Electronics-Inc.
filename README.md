@@ -7,12 +7,12 @@
 **Run a retro handheld shop on your Game Boy Advance.**<br>
 Buy it broken. Fix it up. Haggle hard. Light up the neon.
 
-[![Version](https://img.shields.io/badge/version-0.1.0_beta-f04cc0)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.1.1_beta-f04cc0)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/platform-Game_Boy_Advance-7a44d0)](#play-it)
 [![RetroArch](https://img.shields.io/badge/RetroArch-mGBA_core-3e96ec)](#play-it)
 [![License](https://img.shields.io/badge/license-MIT-20c0b0)](LICENSE)
 
-[**Download the ROM**](rom/ElectronicsInc-v0.1.0-beta.gba?raw=true) · [What's new](#whats-new) · [Play it](#play-it) · [How to play](#how-to-play) · [Build it](#build-it-yourself)
+[**Download the ROM**](rom/ElectronicsInc-v0.1.1-beta.gba?raw=true) · [What's new](#whats-new) · [Play it](#play-it) · [How to play](#how-to-play) · [Build it](#build-it-yourself)
 
 </div>
 
@@ -43,6 +43,21 @@ It's 1998 and everyone is throwing out their old handhelds. You have a toolbox, 
 
 ## What's new
 
+### v0.1.1 Beta
+
+| | |
+|---|---|
+| **Machines redrawn** | All 24 have cleaner, more realistic shapes. Controls no longer touch the screen and nothing sticks out of the shell |
+| **Screws on the back** | Turn the machine over to open it, and again to close it |
+| **Two new repairs** | Reconnect a loose battery, and hunt down software bugs |
+| **Repair manual** | An illustrated guide opens the first time you meet each repair |
+| **Fairer repairs** | Dead screen is slower and lets you try again. Cracked shell moves at your own pace |
+| **Longer opening** | A new animated opening, about 14 seconds, that you can skip with any press of A or START |
+
+<div align="center">
+<img src="docs/media/manual.png" width="32%" alt="The repair manual explaining the loose battery repair"> <img src="docs/media/battery.png" width="32%" alt="Matching battery plugs to their sockets"> <img src="docs/media/software.png" width="32%" alt="Hunting bugs in the code">
+</div>
+
 ### v0.1.0 Beta
 
 | | |
@@ -56,7 +71,7 @@ It's 1998 and everyone is throwing out their old handhelds. You have a toolbox, 
 | **New faces** | Ten new customers, five landlords, and personalities that change how people haggle |
 | **Four new upgrades** | Demo TVs, jukebox, toolkit and website |
 
-Alpha saves carry over. The full list is in the [changelog](CHANGELOG.md).
+Saves from every earlier version carry over. The full list is in the [changelog](CHANGELOG.md).
 
 <div align="center">
 <img src="docs/media/lease.png" width="32%" alt="Negotiating the rent with a landlord"> <img src="docs/media/contract.png" width="32%" alt="Signing the lease"> <img src="docs/media/sold.png" width="32%" alt="A SOLD sign on the shop">
@@ -96,7 +111,7 @@ Rents are the usual price. What you pay depends on how well you negotiate, and i
 
 ## Play it
 
-1. Download [**`ElectronicsInc-v0.1.0-beta.gba`**](rom/ElectronicsInc-v0.1.0-beta.gba?raw=true) (12.7 MB).
+1. Download [**`ElectronicsInc-v0.1.1-beta.gba`**](rom/ElectronicsInc-v0.1.1-beta.gba?raw=true) (12.9 MB).
 2. In **RetroArch**, open *Online Updater → Core Downloader* and install **Nintendo - Game Boy Advance (mGBA)**.
 3. Choose *Load Content*, select the ROM, and pick the mGBA core.
 
@@ -131,17 +146,19 @@ Climb from *Garage Seller* to *Electronics Inc.*
 
 ### Repairs
 
-Undo the screws, pull each part into its tray, repair the one that is left, then put everything back: board, screen, buttons, shell.
+Turn the machine over, undo the screws, and turn it back. Pull each part into its tray, repair the one that is left, then put everything back: board, screen, buttons, shell. The manual explains each repair the first time, and SELECT opens it again before you start.
 
 | Fault | What you do |
 |---|---|
 | Loose solder | Heat each joint and let go in the green |
 | Dirty contacts | Scrub the edge connector before time runs out |
 | Loose ribbon | Copy the arrows to seat the cable |
-| Dead screen | Stop the drifting panel on the center lines |
+| Dead screen | Press A when the new screen slides onto the line. Miss, and you can try again |
 | Worn pads | Watch the pads light up, then repeat |
 | Bad voltage | Keep the needle inside the moving zone |
-| Cracked shell | Steer the glue along the crack |
+| Cracked shell | Hold A to lay glue and steer along the crack. Let go to pause |
+| Loose battery | Match each plug to its socket, first by sight, then from memory |
+| Software bugs | Move onto each bug in the code and squash it |
 
 ## Under the hood
 
@@ -177,8 +194,11 @@ The tests drive the ROM on the same mGBA libretro core that RetroArch uses (`sud
 
 ```sh
 python3 tests/bot.py 0 4      # play 4 days downtown, then check save and continue
-python3 tests/repairs.py      # take apart and fix all 24 machines, covering all 7 faults
+python3 tests/repairs.py      # take apart and fix all 24 machines, covering all 9 faults
+python3 tests/manual.py       # the repair manual shows once, SELECT reopens it
 python3 tests/oldsave.py      # saves from the alpha still open
+python3 tests/check_art.py    # controls clear of screens, nothing outside a shell
+python3 tests/check_text.py   # bench text fits its panel
 python3 tests/audio.py        # music never drops out and loops cleanly
 ```
 

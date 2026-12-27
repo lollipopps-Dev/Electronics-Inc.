@@ -55,7 +55,7 @@ static void card(Visitor *v, int p, int live, int done) {
     item_rows(18, k == V_REPAIR ? "" : NULL, k == V_BUY ? mine : &v->theirs);
     if (k == V_BUY) { row(39, "Worth", item_value(mine), C_Y, 0); row(49, "You paid", mine->paid, C_G, 0); row(60, live ? "You ask" : "They pay", p, C_W, 0); lab = g < 0 ? "YOU LOSE" : G.loc == L_MALL ? "AFTER MALL CUT" : "YOU MAKE"; }
     else if (k == V_SELL) { row(39, broke ? "Once fixed" : "Worth", fixed_value(&v->theirs), C_Y, 0); if (broke) row(49, "Parts", parts_cost(v->theirs.type), C_G, 0); row(broke ? 60 : 50, live ? "You offer" : "They want", p, C_W, 0); lab = g < 0 ? "YOU'D LOSE" : broke ? "PROFIT ONCE FIXED" : "PROFIT IF SOLD"; }
-    else { txt(CX + 7, 28, faults[v->theirs.fault].name, C_O); row(39, "Usual fee", fee_usual(v->theirs.type), C_Y, 0); row(49, "Parts", 0, C_G, 0); row(60, live ? "You ask" : "They pay", p, C_W, 0); lab = "YOU EARN"; }
+    else { txt(CX + 7, 28, fault_name(v->theirs.type, v->theirs.fault), C_O); row(39, "Usual fee", fee_usual(v->theirs.type), C_Y, 0); row(49, "Parts", 0, C_G, 0); row(60, live ? "You ask" : "They pay", p, C_W, 0); lab = "YOU EARN"; }
   }
   cv_rect(CX + 7, 70, CR - CX - 12, 1, C_P3); txt(CX + 7, 74, lab, C_P5);
   money(b, g); txt2(CR - 6 - txtw(b) * 2, 82, b, C_W, g < 0 ? C_R : C_GR);

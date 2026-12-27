@@ -16,6 +16,9 @@ jobs:
           for p in $pids; do wait $p; done; pids=""
           for l in 0 1 2 3 4; do /usr/bin/python3 tests/bot.py $l 2 & pids="$pids $!"; done
           for p in $pids; do wait $p; done
+          /usr/bin/python3 tests/check_art.py
+          /usr/bin/python3 tests/check_text.py
+          /usr/bin/python3 tests/manual.py
           /usr/bin/python3 tests/oldsave.py
           /usr/bin/python3 tests/check_scores.py
           /usr/bin/python3 tests/audio.py

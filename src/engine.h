@@ -62,6 +62,7 @@ void vcopy(const void *src, u32 dst, u32 len);                   // queue copy f
 enum { S8 = 0, S16, S32, S64, S16x8 = 4, S32x8, S32x16, S64x32, S8x16 = 8, S8x32, S16x32, S32x64 };
 enum { OF_HFLIP = 1, OF_VFLIP = 2, OF_BLEND = 4, OF_AFF = 8, OF_MOSAIC = 16, OF_AFFN = 32 };
 void obj(int x, int y, int size, int tile, int palbank, int prio, int flags);
+void obj_affine2(int slot, int sx256, int sy256);     // no rotation, separate width and height
 void obj_affine(int slot, int scale256, int angle);  // flags = OF_AFF | slot<<8; drawn double-size (OF_AFFN: normal size, for shrinking)
 // ---- canvas (BG0, 240x160, 4bpp)
 void cv_clear(void);

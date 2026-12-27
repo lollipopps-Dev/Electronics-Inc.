@@ -45,7 +45,9 @@ const u8 look_trait[NLOOKS] = {TR_EASY, TR_EASY, TR_EASY, TR_EASY, TR_EASY, TR_B
 const Fault faults[NFAULT] = {
   {"Loose solder", "Cold solder joints!", P_BOARD}, {"Dirty contacts", "The contacts are filthy!", P_BOARD}, {"Loose ribbon", "The ribbon cable slipped!", P_SCREEN},
   {"Dead screen", "This panel is dead!", P_SCREEN}, {"Worn pads", "The button pads are worn!", P_BUTTONS}, {"Bad voltage", "The voltage is all over!", P_BOARD}, {"Cracked shell", "There's the crack!", P_SHELL},
+  {"Loose battery", "The battery plugs fell off!", P_BOARD}, {"Software bugs", "There are bugs in the code!", P_BOARD},
 };
+const char *fault_name(int t, int f) { return is_console(t) && f == 3 ? "Dead drive" : is_console(t) && f == 7 ? "Loose plugs" : faults[f].name; }
 const UpgInfo upg_info[NUPG] = {
   {"DISPLAY SHELF", {140, 420, 1100}, {"Wooden shelf", "Steel display", "Glass showcase", "Neon vault"}, "More room for stock"},
   {"WORKBENCH", {120, 380, 950}, {"Old desk", "Tidy bench", "Pro station", "Repair lab"}, "Easier repairs, better fees"},

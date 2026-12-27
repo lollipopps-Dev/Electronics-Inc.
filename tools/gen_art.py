@@ -204,15 +204,15 @@ for p in CH:
     ws = [walker(p, d, f) for d in range(3) for f in range(3)]; q = spal(ws); wp.append(q); wal += b''.join(s4(w, q) for w in ws)
 emit('spr_portrait', por); emit('spr_face', fac); emit('spr_walk', wal); emit('pal_portrait', palbytes(pp)); emit('pal_walk', palbytes(wp))
 big = ico = b''; dp = []; dg = []
-prt = b''; scw = []
+prt = b''; scw = []; crk = []
 BPAL = [c(q) for q in ('K0','K1','K2','W1','W4','G0','G1','G2','G3','O4','T1')]
 for i in range(len(DEV)):
-    pt = parts(i); ims = [device(i), device(i, 64, True), device(i, 32), device(i, 32, True)]+list(pt[:4]); q = spal(ims); dp.append(q)
-    for t, z in zip(pt[:5], (q, q, q, q, BPAL)): prt += s4(t, z, 0, 0, 64, 64)+s4(t, z, 64, 0, 32, 64)+s4(t, z, 0, 64, 64, 32)+s4(t, z, 64, 64, 32, 32)
-    scw += [v for xy in pt[5] for v in xy]
+    pt = parts(i); ims = [device(i), device(i, 64, True), device(i, 32), device(i, 32, True)]+list(pt[:4])+list(pt[5:7]); q = spal(ims); dp.append(q)
+    for t, z in zip(pt[:7], (q, q, q, q, BPAL, q, q)): prt += s4(t, z, 0, 0, 64, 64)+s4(t, z, 64, 0, 32, 64)+s4(t, z, 0, 64, 64, 32)+s4(t, z, 64, 64, 32, 32)
+    scw += [v for xy in pt[7] for v in xy]; crk += list(pt[8])+[0]
     big += s4(ims[0], q)+s4(ims[1], q); ico += s4(ims[2], q)+s4(ims[3], q)
     g = {c(a): c(b) for a, b in zip(DEV[i][4], ('O2','O4','O5'))}; dg.append([g.get(z, z) for z in q])
-emit('spr_parts', prt); emit('dev_screws', bytes(scw)); emit('pal_board', palbytes([BPAL])); HDR.append(f'#define ART_NTYPES {len(DEV)}\n#define ART_NLOOKS {len(CH)}'); emit('spr_dev64', big); emit('spr_dev32', ico); emit('pal_dev', palbytes(dp)); emit('pal_devgold', palbytes(dg))
+emit('spr_parts', prt); emit('dev_screws', bytes(scw)); emit('dev_crack', bytes(crk)); HDR.append(f'#define PARTS_SIZE {len(prt)//len(DEV)}'); emit('pal_board', palbytes([BPAL])); HDR.append(f'#define ART_NTYPES {len(DEV)}\n#define ART_NLOOKS {len(CH)}'); emit('spr_dev64', big); emit('spr_dev32', ico); emit('pal_dev', palbytes(dp)); emit('pal_devgold', palbytes(dg))
 lg = logo(); q = spal([lg]); emit('spr_logo', b''.join(s4(lg, q, x, 0, 64, 64) for x in range(0, 256, 64))); emit('pal_logo', palbytes([q]))
 
 # UI palette is shared by the text canvas and by small effect sprites
@@ -271,6 +271,15 @@ v = np.clip(np.clip(1-d, 0, 1)**1.5*9+BAYER[glow[0] & 3, glow[1] & 3]*.95-.4, 0,
 class G: pass
 g = Pix(64, 64); g.a = np.where(v > 0, v-1, -1).astype(np.int16); emit('spr_glow', s4(g, list(range(9))))
 emit('spr_fx', FX); HDR.append(f"#define FX_NTILES {off}"); print('fx tiles', off); assert off <= 192
+FX = b''; off = 192                                       # extras for the repair bench only, loaded over the shop signs
+for n, q, t in (('PLUGR','R1','+'),('PLUGB','B2','-'),('PLUGY','O4','T')):
+    s = Pix(16, 16); s.rbox(0, 2, 12, 12, q, 'K0', 1, 'W5'); [s.rect(12, y, 4, 2, 'W3') for y in (4, 7, 10)]; s.text(4, 4, t, 'W5' if t != 'T' else 'K0'); fx(n, s)
+for k in range(2):                                       # software bug
+    s = Pix(16, 16)
+    for i, y in enumerate((6, 9, 12)): d = (i+k) % 2; s.line(1+d, y+d, 5, y, 'K0'); s.line(14-d, y+d, 10, y, 'K0')
+    s.line(5, 1+k, 6, 4, 'K0'); s.line(10, 1+k, 9, 4, 'K0'); s.ell(7.5, 9.5, 4.6, 5.4, 'K0'); s.ell(7.5, 9.5, 3.6, 4.4, 'R1'); s.rect(7, 6, 1, 8, 'K0'); s.ell(7.5, 4.5, 3, 2, 'K0'); s.px(6, 4, 'W5'); s.px(9, 4, 'W5'); s.rect(5, 8, 1, 2, 'M5'); fx(f'BUG{k}', s)
+s = Pix(16, 16); s.a[...] = -1; s.ell(7.5, 9, 6, 4, 'G2'); s.ell(5, 7, 2, 2, 'W5'); s.px(1, 3, 'G2'); s.px(13, 2, 'G2'); s.px(15, 7, 'G2'); s.px(3, 14, 'G2'); s.outline('K0'); fx('SPLAT', s)
+emit('spr_rfx', FX); HDR.append(f"#define RFX_NTILES {off-192}"); assert off <= 304
 
 # ---------------------------------------------------------------- font: 256 glyphs, width + 8 row bytes
 f = b''

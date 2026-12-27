@@ -1,5 +1,5 @@
 # Electronics Inc. - needs arm-none-eabi-gcc (with newlib), python3, Pillow and numpy
-NAME    := ElectronicsInc-v0.1.0-beta
+NAME    := ElectronicsInc-v0.1.1-beta
 PREFIX  := arm-none-eabi-
 PYTHON  ?= python3
 GEN     := build/gen

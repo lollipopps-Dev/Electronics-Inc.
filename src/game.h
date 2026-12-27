@@ -1,13 +1,13 @@
 #pragma once
 #include "engine.h"
-#define VERSION "v0.1.0 BETA"
+#define VERSION "v0.1.1 BETA"
 #define NAME_MAX 10
 #define NTYPES 24
 #define NHAND 18          // types from here on are home consoles
 #define NLOOKS 22          // player looks 0-3, visitors 4-21
 #define L_OWNER 22         // portraits of the five landlords follow
 #define NLOC 5
-#define NFAULT 7
+#define NFAULT 9
 #define MAX_STOCK 18
 #define MAX_JOBS 4
 #define NLOTS 4
@@ -16,7 +16,7 @@ typedef struct { u8 type, cond, flags, fault; u16 paid; } Item;       // cond 0.
 typedef struct { u8 type, look, days, active, fault; u16 fee; } Job;
 enum { U_SHELF, U_BENCH, U_COUNTER, U_SIGN, U_ARCADE, U_LOUNGE, U_TV, U_JUKE, U_TOOLS, U_WEB, NUPG };
 typedef struct {
-  u32 magic; u32 rng; char owner[NAME_MAX + 1], shop[NAME_MAX + 1]; u8 look, loc, music;
+  u32 magic; u32 rng; char owner[NAME_MAX + 1], shop[NAME_MAX + 1]; u8 look, loc, music; u16 manual;   // manual: one bit per repair already explained
   s32 cash, earned; s16 day, rep; u8 upg[NUPG], nstock, ad, strikes, rank;
   Item stock[MAX_STOCK]; Job jobs[MAX_JOBS]; Item lots[NLOTS]; u8 lot_sold; u8 event; u8 hot, cold;
   s16 trend[NTYPES]; u16 coins;
@@ -38,7 +38,7 @@ enum { TR_EASY, TR_BARGAIN, TR_SPENDER, TR_COLLECT, TR_RUSH, TR_FAIR };
 extern const Trait traits[6]; extern const u8 look_trait[NLOOKS];
 typedef struct { const char *name, *part_msg; u8 part; } Fault;
 enum { P_SHELL, P_BUTTONS, P_SCREEN, P_BOARD };
-extern const Fault faults[NFAULT];
+extern const Fault faults[NFAULT]; const char *fault_name(int type, int f);   // consoles have a drive instead of a screen
 typedef struct { const char *name; u16 cost[3]; const char *lvl[4], *effect; } UpgInfo;
 extern const UpgInfo upg_info[NUPG];
 extern const char *const look_name[NLOOKS];
