@@ -2,3 +2,4 @@ build/
 __pycache__/
 *.sav
 *.srm
+!tests/fixtures/*.sav
