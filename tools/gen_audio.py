@@ -148,6 +148,33 @@ def shop2():      # maple hill: rainy-day lofi
     c = lp(s.rng.normal(size=len(s.L)), 2500)*.008; k = s.rng.random(len(s.L)) > .9996; s.L += c+k*.05; s.R += np.roll(c, 999)+np.roll(k, 500)*.05
     return s.finish(1.2)
 
+def shop3():      # starlight mall: glossy food-court groove
+    s = Song(98, 16, 8); P = ['Cmaj9','Am9','Dm9','G9','Cmaj9','Em7','Fmaj9','G9']*2
+    for b, c in enumerate(P):
+        t = b*16; v = ch(c, 3, 1); s.pad(t, 16, ch(c, 3, 2), .032, 1500)
+        for q, l in ((2, 1.5), (6, 1.5), (9, 1), (10, 1.5), (14, 1.5)): s.keys(t+q, l, v, .085, .02)
+        r = root(c, 2); [s.bass(t+q, l, r+o, .32, 520) for q, l, o in ((0, 2, 0), (3, .9, 0), (4, 1, 12), (7, .9, 7), (8, 2, 0), (11, .9, 12), (12, 1, 7), (14, 1.2, 12))]
+        [s.kick(t+q, .58) for q in (0, 4, 8, 12)]; s.snare(t+4, .2, True); s.snare(t+12, .2, True)
+        for i in range(0, 16, 2): s.hat(t+i, .07 if i % 4 == 2 else .035, i % 4 == 2)
+        if b >= 8:
+            ar = ch(c, 4)
+            for i in range(16): s.pluck(t+i, ar[(i*2+i//4) % len(ar)]+12, .035, .5*(-1)**i, 'sq', .08, .4, 4200)
+    mel(s, 0, "G5:3 E5:3 G5:2 B5:4 G5:4 A5:3 G5:3 E5:2 C5:8 F5:3 A5:3 C6:2 A5:4 F5:4 D5:6 B4:2 G4:8 E5:3 G5:3 E5:2 D5:4 C5:4 B4:3 D5:3 G5:2 E5:8 A5:3 G5:3 F5:2 C5:4 A4:4 B4:4 D5:4 G5:8", lambda a, l, n: s.mallet(a, n, .17, .2))
+    mel(s, 128, "C6:6 B5:2 G5:4 E5:4 A5:6 G5:2 E5:8 F5:4 A5:4 D6:4 C6:4 B5:12 .:4 G5:4 C6:4 E6:4 D6:4 B5:6 G5:2 E5:8 A5:4 C6:4 A5:4 F5:4 G5:6 A5:2 B5:8", lambda a, l, n: s.lead(a, l, n, .08, 'sq', 2800))
+    return s.finish(1.25)
+
+def shop4():      # frostpine: snowed-in music box
+    s = Song(80, 12, 9); P = ['Dmaj9','Bm7','Gmaj9','A','Dmaj9','F#m7','Gmaj9','Gm9','Dmaj9','Bm7','Em9','A']
+    for b, c in enumerate(P):
+        t = b*16; v = ch(c, 3, 1); s.keys(t, 7, v, .085, .03); s.keys(t+8, 7, v, .07, .03); s.pad(t, 16, v, .034, 1300)
+        r = root(c, 2); s.bass(t, 7, r, .33, 300, 'tri'); s.bass(t+8, 5, r+7, .28, 300, 'tri'); s.bass(t+14, 1.7, r+12, .22, 300, 'tri')
+        ar = ch(c, 5)
+        for i in range(8): s.mallet(t+i*2, ar[(0, 2, 1, 3, 2, 1, 3, 2)[i] % len(ar)], .045, .5*(-1)**i)
+        s.kick(t, .5); s.kick(t+8, .4); s.snare(t+4.1, .15); s.snare(t+12.1, .15)
+        for i in range(0, 16, 2): s.shaker(t+i, .05 if i % 4 == 2 else .025)
+    mel(s, 0, "F#5:6 E5:2 D5:4 A4:4 B4:4 D5:4 F#5:8 G5:6 F#5:2 D5:4 B4:4 C#5:8 E5:8 F#5:4 A5:4 F#5:4 D5:4 E5:4 C#5:4 A4:8 B4:4 D5:4 G5:4 F#5:4 F5:8 D5:8 A5:6 F#5:2 E5:4 D5:4 F#5:4 D5:4 B4:8 G5:4 F#5:4 E5:4 B4:4 C#5:4 E5:4 A5:8", lambda a, l, n: s.pluck(a, n, .14, .1, 'tri', .5, .5, 3000))
+    return s.finish(1.2)
+
 def bench():      # repair focus: pulsing arps
     s = Song(124, 12, 5); P = ['Am9','Am9','Fmaj7','G','Am9','Am9','Dm7','Em7','Fmaj7','G','Am9','E7']
     for b, c in enumerate(P):
@@ -169,7 +196,7 @@ def night():      # closing time
     mel(s, 0, ".:8 G5:4 E5:4 D5:4 C5:12 .:4 A5:4 G5:4 E5:4 F5:6 E5:2 D5:8 B4:4 E5:4 G5:8 A5:4 G5:4 E5:8 F5:4 A5:4 C6:8 B5:12 .:4", lambda a, l, n: s.mallet(a, n, .16, .2))
     return s.finish(1.1)
 
-SONGS = [('title', title), ('shop0', shop0), ('shop1', shop1), ('shop2', shop2), ('bench', bench), ('night', night)]
+SONGS = [('title', title), ('shop0', shop0), ('shop1', shop1), ('shop2', shop2), ('shop3', shop3), ('shop4', shop4), ('bench', bench), ('night', night)]
 def run(i): return SONGS[i][1]()
 if __name__ == '__main__':
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)

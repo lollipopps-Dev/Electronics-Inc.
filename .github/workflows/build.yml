@@ -11,8 +11,13 @@ jobs:
       - run: make -j4 PYTHON=/usr/bin/python3
       - name: Play-test on the mGBA core
         run: |
-          /usr/bin/python3 tests/repairs.py
-          for l in 0 1 2; do /usr/bin/python3 tests/bot.py $l 2; done
+          set -e; pids=""
+          for i in 0 1 2 3; do /usr/bin/python3 tests/repairs.py $i/4 & pids="$pids $!"; done
+          for p in $pids; do wait $p; done; pids=""
+          for l in 0 1 2 3 4; do /usr/bin/python3 tests/bot.py $l 2 & pids="$pids $!"; done
+          for p in $pids; do wait $p; done
+          /usr/bin/python3 tests/oldsave.py
+          /usr/bin/python3 tests/check_scores.py
           /usr/bin/python3 tests/audio.py
       - uses: actions/upload-artifact@v4
         with:

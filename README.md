@@ -7,66 +7,96 @@
 **Run a retro handheld shop on your Game Boy Advance.**<br>
 Buy it broken. Fix it up. Haggle hard. Light up the neon.
 
-[![Version](https://img.shields.io/badge/version-0.0.1_alpha-f04cc0)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.1.0_beta-f04cc0)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/platform-Game_Boy_Advance-7a44d0)](#play-it)
 [![RetroArch](https://img.shields.io/badge/RetroArch-mGBA_core-3e96ec)](#play-it)
 [![License](https://img.shields.io/badge/license-MIT-20c0b0)](LICENSE)
 
-[**Download the ROM**](rom/ElectronicsInc-v0.0.1-alpha.gba?raw=true) · [Play it](#play-it) · [How to play](#how-to-play) · [Build it](#build-it-yourself)
+[**Download the ROM**](rom/ElectronicsInc-v0.1.0-beta.gba?raw=true) · [What's new](#whats-new) · [Play it](#play-it) · [How to play](#how-to-play) · [Build it](#build-it-yourself)
 
 </div>
 
 ---
 
-It's 1998. Rain on the roof, a cardboard box in the attic, and a dozen dead handhelds inside. You pick up a soldering iron, one of them chimes back to life, and just like that you have a business plan.
+It's 1998 and everyone is throwing out their old handhelds. You have a toolbox, $300 in a coffee tin, and a plan. Talk a landlord down, sign the lease, hang the SOLD sign, and switch on the neon.
 
 **Electronics Inc.** is an original, open source homebrew game for the Game Boy Advance. It is written from scratch in C, with its own engine, pixel art and soundtrack.
 
 <table>
 <tr>
 <td width="50%"><img src="docs/media/shop.gif" alt="Walking around a fully upgraded shop"></td>
-<td width="50%"><img src="docs/media/haggle.png" alt="Haggling with a customer at the counter"></td>
+<td width="50%"><img src="docs/media/haggle.png" alt="Haggling with a customer while a card shows the profit"></td>
 </tr>
 <tr>
 <td align="center"><b>Run the floor</b></td>
 <td align="center"><b>Haggle face to face</b></td>
 </tr>
 <tr>
-<td><img src="docs/media/repair.png" alt="Soldering minigame"></td>
+<td><img src="docs/media/repair.gif" alt="Taking a handheld apart, fixing the button pads and putting it back together"></td>
 <td><img src="docs/media/location.png" alt="Choosing where to open the shop"></td>
 </tr>
 <tr>
-<td align="center"><b>Repair by hand</b></td>
+<td align="center"><b>Take it apart, fix it, rebuild it</b></td>
 <td align="center"><b>Pick your street</b></td>
 </tr>
 </table>
 
+## What's new
+
+### v0.1.0 Beta
+
+| | |
+|---|---|
+| **A new opening** | Tour the town, negotiate the rent with the owner, sign the lease, and watch the SOLD sign go up |
+| **Clear prices** | Every deal shows what an item is worth, what you paid and exactly how much you make or lose, with a suggested price |
+| **Hands-on repairs** | Undo the screws, lift out each part, fix the faulty one, then rebuild it in the right order |
+| **Seven faults** | Four new repairs join the original three |
+| **24 machines** | Six new handhelds and six home consoles that cost more and pay more |
+| **Two new locations** | Starlight Mall and Frostpine, each with its own music, view, strengths and drawbacks |
+| **New faces** | Ten new customers, five landlords, and personalities that change how people haggle |
+| **Four new upgrades** | Demo TVs, jukebox, toolkit and website |
+
+Alpha saves carry over. The full list is in the [changelog](CHANGELOG.md).
+
+<div align="center">
+<img src="docs/media/lease.png" width="32%" alt="Negotiating the rent with a landlord"> <img src="docs/media/contract.png" width="32%" alt="Signing the lease"> <img src="docs/media/sold.png" width="32%" alt="A SOLD sign on the shop">
+</div>
+
 ## Features
 
-- **Buy, sell, trade and repair.** Every customer wants something different, and every one of them has a limit. Push the price, but watch their hearts.
-- **Three repair minigames.** Solder joints, scrub corroded contacts, and seat ribbon cables. Better work means better pay.
-- **A playable intro.** Fix your first handheld, choose a name and a look, sign a lease, and see your shop's name go up in neon.
-- **Three locations**, each with its own rent, crowd, colors, view and music.
-- **18 upgrades you can see.** Six parts of the shop, three tiers each, from cardboard boxes to a row of arcade cabinets and a claw machine.
-- **12 fictional handhelds** in five conditions, plus rare gold editions, on a market that moves every day.
+- **Buy, sell, trade and repair.** Every customer has a personality and a limit. Push the price, but watch their hearts.
+- **Always know your profit.** A deal card updates as you change the price and shows how likely they are to say yes.
+- **Real repairs.** Take the machine apart, tray by tray, and work on the part that is broken. Better work means better pay.
+- **Five locations**, each with its own landlord, rent, crowd, colors, view and music.
+- **30 upgrades** in ten lines, most of them visible in the shop, from cardboard boxes to a wall of demo TVs and a neon jukebox.
+- **18 fictional handhelds and 6 home consoles** in five conditions, plus rare gold editions, on a market that moves every day.
 - **A living day.** The light through the window shifts from morning to sunset to neon night while customers browse, queue and play the arcade.
 - **Battery saves** every morning.
 
+<div align="center">
+<img src="docs/media/machines.png" width="100%" alt="All 24 machines in the game">
+</div>
+
 ### Locations
 
-| | Rent per day | Crowd | What to expect |
-|---|:---:|:---:|---|
-| **Neon Downtown** | $60 | ★★★ | Lots of buyers with little patience |
-| **Harbor Boardwalk** | $45 | ★★☆ | Tourists who overpay, more trades, more gold finds |
-| **Maple Hill** | $30 | ★☆☆ | Cheap, patient, and full of repair jobs |
+| | Rent per day | Crowd | Strengths | Drawbacks |
+|---|:---:|:---:|---|---|
+| **Neon Downtown** | $60 | ★★★ | Crowds of buyers all day | Impatient guests, high rent |
+| **Harbor Walk** | $45 | ★★☆ | Tourists pay 10% extra, more trades | Few repair jobs, rainy days |
+| **Maple Hill** | $30 | ★☆☆ | Cheap, patient, many repairs | Fewer visitors |
+| **Starlight Mall** *(new)* | $72 | ★★★ | Consoles everywhere, and they sell for 12% more | The mall keeps 5% of every sale |
+| **Frostpine** *(new)* | $34 | ★☆☆ | Repairs pay 20% more, rarer finds | Quiet, and parts cost 50% more |
+
+Rents are the usual price. What you pay depends on how well you negotiate, and it goes up a little every week.
 
 <div align="center">
-<img src="docs/media/shop0.png" width="32%" alt="Neon Downtown shop"> <img src="docs/media/shop1.png" width="32%" alt="Harbor Boardwalk shop"> <img src="docs/media/shop2.png" width="32%" alt="Maple Hill shop">
+<img src="docs/media/shop0.png" width="32%" alt="Neon Downtown shop"> <img src="docs/media/shop1.png" width="32%" alt="Harbor Walk shop"> <img src="docs/media/shop2.png" width="32%" alt="Maple Hill shop"><br>
+<img src="docs/media/shop3.png" width="32%" alt="Starlight Mall shop"> <img src="docs/media/shop4.png" width="32%" alt="Frostpine shop"> <img src="docs/media/trade.png" width="32%" alt="A trade offer with the gain worked out">
 </div>
 
 ## Play it
 
-1. Download [**`ElectronicsInc-v0.0.1-alpha.gba`**](rom/ElectronicsInc-v0.0.1-alpha.gba?raw=true) (8.3 MB).
+1. Download [**`ElectronicsInc-v0.1.0-beta.gba`**](rom/ElectronicsInc-v0.1.0-beta.gba?raw=true) (12.7 MB).
 2. In **RetroArch**, open *Online Updater → Core Downloader* and install **Nintendo - Game Boy Advance (mGBA)**.
 3. Choose *Load Content*, select the ROM, and pick the mGBA core.
 
@@ -90,13 +120,28 @@ Tested on RetroArch with the mGBA core. Other GBA emulators and flash cartridges
 ## How to play
 
 1. **Serve the queue.** Stand behind the counter and press **A**. The bubble shows what each customer wants: a bag to buy, **$** to sell, arrows to trade, a wrench for a repair.
-2. **Haggle.** Their first offer is never their best. Ask for a little more each time. An outrageous price costs two hearts, and at zero they walk out.
-3. **Use the workbench.** Broken stock sells for less than half its value. Fix it, or raise its condition, before you sell. Customer jobs are due within two days.
-4. **Read the morning paper.** It tells you what is hot and what to buy cheap.
-5. **Reinvest at the terminal** by the window: order stock, buy upgrades, book ads.
-6. **Pay the rent.** Three nights in a row in debt and the lease is gone.
+2. **Read the deal card.** It shows what the item is worth, what you paid and what you would make. Green is profit, red is a loss.
+3. **Haggle.** The price starts at the suggested amount, marked with a star. You can push further, but the meter shows the odds. A refusal costs a heart, an outrageous price costs two, and at zero they walk out.
+4. **Use the workbench.** Broken stock sells for less than half its value. The bench shows the parts cost and what you would gain. Customer jobs are due within two days.
+5. **Read the morning paper.** It tells you what is hot and what to buy cheap.
+6. **Reinvest at the terminal** by the window: order stock, buy upgrades, book ads.
+7. **Pay the rent.** Three nights in a row in debt and the lease is gone.
 
 Climb from *Garage Seller* to *Electronics Inc.*
+
+### Repairs
+
+Undo the screws, pull each part into its tray, repair the one that is left, then put everything back: board, screen, buttons, shell.
+
+| Fault | What you do |
+|---|---|
+| Loose solder | Heat each joint and let go in the green |
+| Dirty contacts | Scrub the edge connector before time runs out |
+| Loose ribbon | Copy the arrows to seat the cable |
+| Dead screen | Stop the drifting panel on the center lines |
+| Worn pads | Watch the pads light up, then repeat |
+| Bad voltage | Keep the needle inside the moving zone |
+| Cracked shell | Steer the glue along the crack |
 
 ## Under the hood
 
@@ -105,7 +150,7 @@ Climb from *Garage Seller* to *Electronics Inc.*
 | Mode 0, four layers | Text canvas, overhead objects, room, and a parallax skyline behind the windows |
 | HBlank DMA | Per-scanline sky gradients that follow the time of day |
 | Alpha blending | Neon and lamp glow |
-| Affine sprites | Spinning and zooming handhelds, breathing sign light |
+| Affine sprites | Parts flying to their trays, the SOLD sign, breathing sign light |
 | Mosaic | Transitions between locations |
 | Palette animation | Flickering neon, arcade screens, dusk tint |
 | Direct Sound, both FIFOs | Stereo music streamed from ROM at 21 kHz |
@@ -132,7 +177,8 @@ The tests drive the ROM on the same mGBA libretro core that RetroArch uses (`sud
 
 ```sh
 python3 tests/bot.py 0 4      # play 4 days downtown, then check save and continue
-python3 tests/repairs.py      # beat all three repair minigames
+python3 tests/repairs.py      # take apart and fix all 24 machines, covering all 7 faults
+python3 tests/oldsave.py      # saves from the alpha still open
 python3 tests/audio.py        # music never drops out and loops cleanly
 ```
 
@@ -148,7 +194,7 @@ docs/     README media
 
 ## Roadmap
 
-This is an early alpha. Ideas for what comes next:
+The game is in beta. Ideas for what comes next:
 
 - [ ] Regular customers with stories and requests
 - [ ] Games, accessories and custom shells

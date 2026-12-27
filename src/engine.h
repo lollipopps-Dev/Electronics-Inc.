@@ -9,7 +9,7 @@
 #define SCENE_T8 44   // first scene tile, 8bpp, char base 1
 #define SBB(n) ((vu16 *)(VRAM + (n) * 0x800))
 // OBJ tiles
-enum { T_FX = 0, T_SIGN = 128, T_GLOW = 160, T_PORT = 224, T_FACE = 320, T_DEVA = 400, T_DEVB = 464, T_WALK = 528, T_ICON = 608, T_LOGO = 608 };
+enum { T_FX = 0, T_SIGN = 192, T_GLOW = 224, T_PORT = 288, T_FACE = 384, T_DEVA = 464, T_DEVB = 528, T_WALK = 592, T_ICON = 672, T_LOGO = 672, T_PARTS = 304 };   // T_PARTS (720 tiles) replaces everything but T_FX on the repair mat
 // OBJ palettes
 enum { OP_UI = 0, OP_PORT, OP_DEVA, OP_DEVB, OP_WALK, OP_GLOWP = 10, OP_GLOWC, OP_GLOWY, OP_LOGO };
 // UI colours (BG bank 15 / OBJ bank 0)
@@ -60,9 +60,9 @@ void load_picture(const u8 *tiles, int ntiles, const u16 *map); // 8bpp full-scr
 void vcopy(const void *src, u32 dst, u32 len);                   // queue copy for next VBlank
 // ---- sprites: first added is drawn on top
 enum { S8 = 0, S16, S32, S64, S16x8 = 4, S32x8, S32x16, S64x32, S8x16 = 8, S8x32, S16x32, S32x64 };
-enum { OF_HFLIP = 1, OF_VFLIP = 2, OF_BLEND = 4, OF_AFF = 8, OF_MOSAIC = 16 };
+enum { OF_HFLIP = 1, OF_VFLIP = 2, OF_BLEND = 4, OF_AFF = 8, OF_MOSAIC = 16, OF_AFFN = 32 };
 void obj(int x, int y, int size, int tile, int palbank, int prio, int flags);
-void obj_affine(int slot, int scale256, int angle);  // flags = OF_AFF | slot<<8; drawn double-size
+void obj_affine(int slot, int scale256, int angle);  // flags = OF_AFF | slot<<8; drawn double-size (OF_AFFN: normal size, for shrinking)
 // ---- canvas (BG0, 240x160, 4bpp)
 void cv_clear(void);
 void cv_rect(int x, int y, int w, int h, int col);

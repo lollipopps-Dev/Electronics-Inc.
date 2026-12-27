@@ -32,7 +32,7 @@ def gba(rgb):
     return r | g << 5 | b << 10
 
 def location_rgb(loc):
-    """Per-location recolour of the interior ramps: 0 neon downtown, 1 harbor, 2 maple hill."""
+    """Per-location recolour of the interior ramps: 0 neon downtown, 1 harbor, 2 maple hill, 3 mall, 4 frostpine."""
     out = []
     for i, (r, g, b) in enumerate(RGB):
         n = INV[i]
@@ -41,6 +41,12 @@ def location_rgb(loc):
             if loc == 1:
                 if n[0] in 'PFK': h -= .115; s *= .92; v = min(1, v*1.03)
                 else: h += .075; s *= .84
+            elif loc == 3:
+                if n[0] in 'PFK': h -= .235; s *= .72; v = min(1, v*.98)
+                else: h += .02
+            elif loc == 4:
+                if n[0] in 'PFK': h -= .085; s *= .52; v = min(1, v*1.16)
+                else: h -= .36; s *= .72
             else:
                 if n[0] in 'PFK': h += .125; s *= .8; v *= .84 if n[0] == 'F' else 1
                 else: h += .115; s *= .9

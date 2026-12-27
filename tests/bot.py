@@ -8,8 +8,9 @@ clk = lambda: u32('clock_t_'); in_shop = lambda: u32('hgrad') != 0
 def waiting():
     a = [e.read(e.sym['act']+56*i, 56) for i in range(1, 6)]
     w = [(struct.unpack('<I', b[52:])[0], b[13]) for b in a if b[0] and b[4] == 4]; return min(w)[1] if w else None
-intro(e, loc); e.run(60); log = []; f0, g0 = e.frame, u32('g_frame'); f, g = e.frame, g0; e.run(400); idle = 400-(u32('g_frame')-g); deals = 0
+intro(e, loc); e.run(60); log = []; haggles = [0, 0]; f0, g0 = e.frame, u32('g_frame'); f, g = e.frame, g0; e.run(400); idle = 400-(u32('g_frame')-g); deals = 0
 assert G(e, 'loc', 'B') == loc and G(e, 'day', '<h') == 1
+was = [0, 0, 0]
 for d in range(1, days+1):
     if d > 1:                                    # morning: buy the two best lots, then an upgrade if rich
         e.run(60); e.press('A', 60); e.run(40); assert in_shop(), 'shop did not open'
@@ -21,7 +22,7 @@ for d in range(1, days+1):
             if G(e, 'cash') > 150 and G(e, 'nstock', 'B') < 5: e.press('A', 50)
             e.press('DOWN', 6)
         e.press('RIGHT', 8)
-        for i in range(6):
+        for i in range(10):
             if G(e, 'cash') > 700: e.press('A', 50)
             e.press('DOWN', 6)
         if d == 2: snap()
@@ -37,10 +38,11 @@ for d in range(1, days+1):
         e.run(110)
         if k == 2: e.press('A', 70)
         if k == 3: e.press('DOWN', 4); e.press('DOWN', 4)              # no repair jobs for this bot
-        else: e.press('DOWN', 4); e.press('A', 8); e.press('DOWN' if k == 1 else 'UP', 4); e.press('A', 60)
+        else: e.press('DOWN', 4); e.press('A', 8); e.press('A', 60)          # say the suggested price
+        if k != 3: sold = [G(e, q, '<H') for q in ('n_sold', 'n_bought', 'n_traded')]; haggles[0] += 1; haggles[1] += sold != was; was = sold
         n = 0
         while not in_shop(): e.press('A', 20); n += 1; assert n < 60, 'haggle never ended'
-        deals += 1; e.run(16)
+        was = [G(e, q, '<H') for q in ('n_sold', 'n_bought', 'n_traded')]; deals += 1; e.run(16)
     e.run(300); e.run(60)
     if d == days: snap()
     log.append((G(e, 'cash'), G(e, 'earned'), G(e, 'rep', '<h'), G(e, 'nstock', 'B')))
@@ -49,4 +51,4 @@ for d in range(1, days+1):
 sr = e.sram(); cash, day = G(e, 'cash'), G(e, 'day', '<h'); e.run(60); snap(); total, drop = e.frame-f0, (e.frame-f0)-(u32('g_frame')-g0)
 if len(sys.argv) > 3: sheet(I, sys.argv[3], 3)
 e.close(); e2 = Emu(sram=sr); e2.run(330); e2.press('START', 20); e2.press('A', 80); assert (G(e2, 'day', '<h'), G(e2, 'cash')) == (day, cash), 'save did not load'
-print(f"loc {loc}: {deals} customers, evenings (cash, earned, rep, stock) {log} | dropped {drop}/{total} frames, {idle}/400 while idling in shop | continue ok")
+print(f"loc {loc}: {deals} customers, deals closed at the suggested price {haggles[1]}/{haggles[0]}, evenings (cash, earned, rep, stock) {log} | dropped {drop}/{total} frames, {idle}/400 while idling in shop | continue ok")

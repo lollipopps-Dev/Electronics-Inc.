@@ -119,9 +119,9 @@ def ent16(e, bank0=0, base=0):
 def ent32(e): return 0 if e == 0 else (e[1] | e[2] << 12 | e[0] << 16)
 
 # ---------------------------------------------------------------- palettes
-emit('master_pal', b''.join(u16([gba(q) for q in location_rgb(l)]) for l in range(3)), 'u16')
+emit('master_pal', b''.join(u16([gba(q) for q in location_rgb(l)]) for l in range(5)), 'u16')
 HDR.append(f"#define NCOL {NCOL}")
-for n in ('N0','N1','N2','N3','N4','N5','K0','K1','K2','W5'): HDR.append(f"#define COL_{n} {NAMES[n]}")
+for n in ('N0','N1','N2','N3','N4','N5','F0','F1','F2','F3','K0','K1','K2','W5'): HDR.append(f"#define COL_{n} {NAMES[n]}")
 
 # ---------------------------------------------------------------- room
 base = base_room(); imgs = [base]; info = []
@@ -162,7 +162,7 @@ def layers(name, ims, maxpal, bank, sz):
     t, m, p = pack(ims, maxpal)
     emit(name+'_tiles', b''.join(t)); emit(name+'_pal', palbytes(p)); HDR.append(f"#define {name.upper()}_NTILES {len(t)}\n#define {name.upper()}_NPAL {len(p)}")
     emit(name+'_map', b''.join(u16([ent16(e, bank) for e in q]) for q in m), 'u16'); print(name, len(t), len(p))
-for l in range(3): layers(f'sky{l}', [skyline(l)], 3, 11, 0)
+for l in range(5): layers(f'sky{l}', [skyline(l)], 3, 11, 0)
 layers('title', [title_far(), title_near(), title_front()], 14, 0, 0)
 
 # ---------------------------------------------------------------- 8bpp pictures
@@ -176,8 +176,8 @@ def pic(name, im):
                 if ft.tobytes() in seen: m.append(seen[ft.tobytes()] | f << 10); break
             else: seen[t.tobytes()] = len(tl); m.append(len(tl)); tl.append(t.tobytes())
     emit(name+'_tiles', b''.join(tl)); emit(name+'_map', u16(m), 'u16'); HDR.append(f"#define {name.upper()}_NTILES {len(tl)}"); print(name, len(tl))
-for l in range(3): pic(f'post{l}', postcard(l))
-pic('attic', attic()); pic('benchv', benchview()); pic('counterv', counterview())
+for l in range(5): pic(f'post{l}', postcard(l))
+pic('contract', contract()); pic('matv', matview()); pic('benchv', benchview()); pic('counterv', counterview())
 
 # ---------------------------------------------------------------- sprites
 def spal(ims, extra=()):
@@ -204,11 +204,15 @@ for p in CH:
     ws = [walker(p, d, f) for d in range(3) for f in range(3)]; q = spal(ws); wp.append(q); wal += b''.join(s4(w, q) for w in ws)
 emit('spr_portrait', por); emit('spr_face', fac); emit('spr_walk', wal); emit('pal_portrait', palbytes(pp)); emit('pal_walk', palbytes(wp))
 big = ico = b''; dp = []; dg = []
-for i in range(12):
-    ims = [device(i), device(i, 64, True), device(i, 32), device(i, 32, True)]; q = spal(ims); dp.append(q)
+prt = b''; scw = []
+BPAL = [c(q) for q in ('K0','K1','K2','W1','W4','G0','G1','G2','G3','O4','T1')]
+for i in range(len(DEV)):
+    pt = parts(i); ims = [device(i), device(i, 64, True), device(i, 32), device(i, 32, True)]+list(pt[:4]); q = spal(ims); dp.append(q)
+    for t, z in zip(pt[:5], (q, q, q, q, BPAL)): prt += s4(t, z, 0, 0, 64, 64)+s4(t, z, 64, 0, 32, 64)+s4(t, z, 0, 64, 64, 32)+s4(t, z, 64, 64, 32, 32)
+    scw += [v for xy in pt[5] for v in xy]
     big += s4(ims[0], q)+s4(ims[1], q); ico += s4(ims[2], q)+s4(ims[3], q)
     g = {c(a): c(b) for a, b in zip(DEV[i][4], ('O2','O4','O5'))}; dg.append([g.get(z, z) for z in q])
-emit('spr_dev64', big); emit('spr_dev32', ico); emit('pal_dev', palbytes(dp)); emit('pal_devgold', palbytes(dg))
+emit('spr_parts', prt); emit('dev_screws', bytes(scw)); emit('pal_board', palbytes([BPAL])); HDR.append(f'#define ART_NTYPES {len(DEV)}\n#define ART_NLOOKS {len(CH)}'); emit('spr_dev64', big); emit('spr_dev32', ico); emit('pal_dev', palbytes(dp)); emit('pal_devgold', palbytes(dg))
 lg = logo(); q = spal([lg]); emit('spr_logo', b''.join(s4(lg, q, x, 0, 64, 64) for x in range(0, 256, 64))); emit('pal_logo', palbytes([q]))
 
 # UI palette is shared by the text canvas and by small effect sprites
@@ -255,11 +259,18 @@ for n, pts in (('UP',[(8,3),(13,9),(10,9),(10,13),(6,13),(6,9),(3,9)]),('RIGHT',
     k = {'UP':0,'RIGHT':3,'DOWN':2,'LEFT':1}[n]; t = up.copy(); t2 = Pix(16, 16); t2.a = np.rot90(g.a, k).copy(); t.blit(t2, 0, 0); fx('A_'+n, t)
 s = Pix(16, 16); s.rbox(0, 0, 16, 16, 'G2', 'K0', 2, 'W5'); s.text(4, 4, chr(140), 'K0'); fx('A_OK', s)
 s = Pix(16, 16); s.a[...] = -1; s.poly([(2,4),(13,4),(8,11)], 'M5'); s.outline('K0'); fx('DOWNPTR', s)
+for k in range(2):
+    s = Pix(8, 8); s.ell(3.5, 3.5, 3.6, 3.6, 'K0'); s.ell(3.5, 3.5, 2.6, 2.6, 'W3'); s.line(*((2, 2, 5, 5) if k else (3, 1, 3, 6)), 'K0'); s.px(2, 2, 'W5'); fx(f'SCREW{k}', s)
+s = Pix(8, 8); s.rect(3, 3, 2, 2, 'W5'); s.px(2, 3, 'P5'); s.px(5, 4, 'P5'); s.px(3, 2, 'P5'); s.px(4, 5, 'P5'); fx('SNOW', s)
+s = Pix(32, 32); s.line(2, 29, 13, 18, 'W3', 2); s.line(2, 29, 12, 19, 'W5', 1); s.line(12, 15, 27, 0, 'B2', 5); s.line(12, 15, 27, 0, 'N1', 1); s.rect(11, 16, 4, 4, 'K0'); s.outline('K0'); fx('DRIVER', s)
+s = Pix(32, 32); s.line(1, 30, 6, 25, 'W5', 1); s.line(5, 24, 9, 20, 'O4', 2); s.line(8, 18, 24, 2, 'K2', 4); s.line(9, 18, 24, 3, 'P5', 1); s.rect(20, 5, 5, 5, 'O4'); s.outline('K0'); fx('PEN', s)
+s = Pix(64, 32); s.rbox(0, 3, 64, 28, 'R1', 'K0', 3, 'M5', 'K2'); s.frame(4, 7, 56, 20, 'W5'); g_ = Pix(64, 32)
+g_.text(9, 10, 'SOLD', 'W5', scale=2, sp=1); s.blit(g_.recolor({'W5': 'K0'}), 1, 1); s.blit(g_, 0, 0); s.rect(12, 0, 2, 4, 'O4'); s.rect(50, 0, 2, 4, 'O4'); fx('SOLD', s)
 glow = np.mgrid[0:64, 0:64]; d = np.hypot(glow[1]-31.5, glow[0]-31.5)/32
 v = np.clip(np.clip(1-d, 0, 1)**1.5*9+BAYER[glow[0] & 3, glow[1] & 3]*.95-.4, 0, 9).astype(np.int16)
 class G: pass
 g = Pix(64, 64); g.a = np.where(v > 0, v-1, -1).astype(np.int16); emit('spr_glow', s4(g, list(range(9))))
-emit('spr_fx', FX); HDR.append(f"#define FX_NTILES {off}"); print('fx tiles', off)
+emit('spr_fx', FX); HDR.append(f"#define FX_NTILES {off}"); print('fx tiles', off); assert off <= 192
 
 # ---------------------------------------------------------------- font: 256 glyphs, width + 8 row bytes
 f = b''

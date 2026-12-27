@@ -18,6 +18,13 @@ void icon_load(int s, const Item *it) {
   vcopy(spr_dev32 + it->type * 1024 + (it->flags & IF_BROKEN ? 512 : 0), OBJVRAM + (T_ICON + s * 16) * 32, 512);
   obj_pal(OP_WALK + s, (it->flags & IF_GOLD ? pal_devgold : pal_dev) + it->type * 16);
 }
+void snow_draw(int n, int x0, int y0, int x1, int y1, int prio) {
+  static s16 fx[24], fy[24];
+  for (int i = 0; i < n && i < 24; i++) {
+    if (fy[i] < y0 * 16 || fy[i] >= y1 * 16) { fx[i] = rrange(x0, x1); fy[i] = fy[i] ? y0 * 16 : rrange(y0, y1 - 1) * 16; }
+    fy[i] += 7 + i % 5 * 2; int x = fx[i] + isin(g_frame + i * 41) / 48; if (x >= x0 && x < x1 - 6) obj(x, fy[i] / 16, S8, T_FX + FX_SNOW, OP_UI, prio, 0);
+  }
+}
 static struct { s16 x, y, vx, vy; u8 t; } sp[24];
 void sparkle_burst(int x, int y, int n) {
   for (int i = 0; i < 24 && n; i++) if (!sp[i].t) { sp[i].x = x * 16; sp[i].y = y * 16; sp[i].vx = rrange(-32, 32); sp[i].vy = rrange(-40, 10); sp[i].t = rrange(18, 40); n--; }
@@ -42,9 +49,9 @@ int menu_list(int x, int y, const char *const *o, int n, int sel, int w) {
 void (*frame_hook)(void); void mframe(void) { if (frame_hook) frame_hook(); frame(); }
 int ask(const char *t, const char *a, const char *b) {
   int sel = 1; const char *o[2] = {a, b}; 
-  cv_panel(36, 48, 168, 66, C_CY); txt_wrap(46, 55, 148, t, C_W, 999); 
+  cv_panel(32, 44, 176, 74, C_CY); txt_wrap(44, 54, 152, t, C_W, 999); 
   for (;;) {
-    cv_rect(44, 84, 152, 25, C_BG); menu_list(70, 85, o, 2, sel, 100); mframe();
+    cv_rect(40, 84, 160, 27, C_BG); menu_list(70, 85, o, 2, sel, 100); mframe();
     if (key_hit & (K_UP | K_DOWN)) { sel ^= 1; sfx(SFX_MOVE); }
     if (key_hit & K_A) { sfx(SFX_OK); return sel == 0; }
     if (key_hit & K_B) { sfx(SFX_BACK); return 0; }

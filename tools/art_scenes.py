@@ -223,6 +223,32 @@ def g_desk(s, L, r):
     s.box(x+9, 38, 20, 15, 'W4', 'K0', 'W5', 'W2'); s.rect(x+11, 40, 15, 10, 'K0'); s.rect(x+12, 41, 13, 8, 'B0'); s.rect(x+13, 42, 7, 1, 'N3'); s.rect(x+13, 44, 10, 1, 'N1'); s.rect(x+13, 46, 5, 1, 'N3'); s.rect(x+25, 51, 2, 1, 'G2')
     s.rect(x+13, 53, 12, 1, 'W2'); s.rect(x+10, 55, 14, 1, 'W5'); s.rect(x+27, 55, 2, 1, 'W5'); s.ell(x+19, 64, 6, 4, 'K0'); s.ell(x+19, 63, 5, 3, 'B2')
 
+def g_tv(s, L, r):
+    # demo station under the window: consoles on show
+    x, y = 156, 70
+    if L == 0: s.box(x+30, 56, 18, 14, 'D3', 'K0', 'S3', 'D2'); s.rect(x+37, 57, 4, 12, 'S3'); return
+    s.rect(x, y, 64, 2, 'K2'); n = [None, 1, 2, 2][L]
+    s.box(x, 58, 64, 12, 'P1' if L < 3 else 'K2', 'K0', 'P4' if L < 3 else 'N1', 'P0'); s.rect(x+4, 62, 26, 5, 'K1'); s.rect(x+34, 62, 26, 5, 'K1')
+    for a in range(n):
+        t = x+4+a*30+(14 if L == 1 else 0); s.box(t, 40, 26, 19, ('W1','W1')[a], 'K0', 'W3', 'W0'); s.rect(t+2, 42, 19, 14, 'K0'); s.rect(t+3, 43, 17, 12, ('B1','M1')[a])
+        if a == 0: s.rect(t+3, 52, 17, 3, 'G2'); s.rect(t+7, 48, 3, 4, 'N0'); s.rect(t+14, 46, 4, 2, 'N2')
+        else: s.rect(t+3, 51, 17, 4, 'P2'); s.poly([(t+11,46),(t+15,52),(t+7,52)], 'N1'); s.px(t+5, 45, 'W5'); s.px(t+17, 47, 'W5')
+        s.rect(t+22, 44, 2, 2, 'R1'); s.rect(t+22, 48, 2, 2, 'W4')
+    s.rect(x+7, 63, 18, 3, ('W3','W3','N0')[L-1]); s.rect(x+38, 63, 18, 3, ('K2','R1','N1')[L-1]); s.rect(x+9, 63, 4, 1, 'W5')
+    if L == 3: s.rect(x, 57, 64, 1, 'N1'); s.rect(x+29, 34, 6, 24, 'K1'); [s.rect(x+30, 35+q*4, 4, 2, ('N0','N2','N3')[q % 3]) for q in range(5)]
+
+def g_juke(s, L, r):
+    x, b = 10, 199
+    if L == 0: return
+    s.rect(x, b, 28, 1, 'K2')
+    if L == 1:
+        s.box(x+4, b-14, 20, 14, 'D2', 'K0', 'D3', 'D1'); s.box(x+1, b-25, 26, 12, 'R1', 'K0', 'R2', 'R0'); s.ell(x+7, b-19, 4, 4, 'K1'); s.ell(x+20, b-19, 4, 4, 'K1'); s.px(x+7, b-19, 'W4'); s.px(x+20, b-19, 'W4'); s.rect(x+11, b-22, 6, 3, 'O4'); s.line(x+22, b-26, x+26, b-30, 'W4')
+        return
+    e = ('N2','N0')[L-2]; s.ell(x+14, b-19, 13.5, 13, 'K0'); s.rect(x, b-19, 28, 19, 'K0'); s.ell(x+14, b-19, 12.2, 11.6, e); s.rect(x+2, b-19, 24, 17, e); s.ell(x+14, b-19, 10, 9.4, ('O2','P2')[L-2]); s.rect(x+4, b-19, 20, 17, ('O2','P2')[L-2])
+    s.ell(x+14, b-20, 7, 6.4, 'K1'); s.ell(x+14, b-20, 5, 4.6, 'W0'); s.ell(x+14, b-20, 2, 2, 'R1'); s.rect(x+6, b-12, 16, 3, 'W5'); [s.rect(x+6+q*3, b-11, 2, 1, 'K2') for q in range(5)]
+    [s.rect(x+6+q*4, b-8, 3, 6, ('O4','R1','O4','R1','O4')[q] if L == 2 else ('N1','N0','N2','N3','N1')[q]) for q in range(4)]
+    if L == 3: s.rect(x+1, b-18, 1, 16, 'N1'); s.rect(x+26, b-18, 1, 16, 'N1')
+
 GROUPS = [  # name, fn, rect, overhead-rows, levels
  ('shelf',   g_shelf,   (8, 8, 96, 64), 0, 4),
  ('bench',   g_bench,   (224, 8, 88, 64), 0, 4),
@@ -232,12 +258,14 @@ GROUPS = [  # name, fn, rect, overhead-rows, levels
  ('lounge',  g_lounge,  (8, 104, 80, 64), 32, 4),
  ('rug',     g_rug,     (112, 144, 96, 40), 0, 4),
  ('desk',    g_desk,    (112, 32, 40, 40), 0, 1),
+ ('tv',      g_tv,      (152, 32, 72, 40), 0, 4),
+ ('juke',    g_juke,    (8, 168, 32, 32), 0, 4),
 ]
 
 def room(levels=None):
     s = base_room()
     for i, (n, f, rc, hi, nl) in enumerate(GROUPS):
-        f(s, (levels or [0]*8)[i] if nl > 1 else 0, random.Random(7+i))
+        f(s, (levels or [0]*len(GROUPS))[i] if nl > 1 else 0, random.Random(7+i))
     return s
 
 # ------------------------------------------------------------------ skylines (256x64 loops)
@@ -268,6 +296,19 @@ def skyline(loc):
         s.rect(30, 48, 120, 4, 'D1'); s.rect(30, 48, 120, 1, 'D3'); [s.rect(x, 52, 2, 12, 'D0') for x in range(34, 150, 12)]
         for x in (100, 120): s.rect(x, 38, 14, 10, 'K2'); s.poly([(x-2,38),(x+7,31),(x+16,38)], 'R1'); s.rect(x+4, 42, 5, 4, 'O4')
         for x in (185, 225): s.poly([(x,42),(x+18,42),(x+14,47),(x+3,47)], 'W4'); s.poly([(x+8,24),(x+8,40),(x+17,40)], 'W5'); s.poly([(x+6,28),(x+6,40),(x-1,40)], 'M4')
+    elif loc == 3:                             # mall concourse: glass roof, shop fronts, escalators
+        s.rect(0, 26, 256, 38, 'P1'); s.rect(0, 26, 256, 2, 'W4'); s.rect(0, 28, 256, 1, 'P0')
+        for x in range(0, 256, 32): s.line(x, 0, x+16, 25, 'W2'); s.line(x+32, 0, x+16, 25, 'W2'); s.rect(x, 26, 3, 38, 'W3'); s.rect(x+3, 26, 1, 38, 'P0')
+        for i, x in enumerate(range(4, 256, 32)):
+            q = ('N0','N1','N2','N3')[i % 4]; s.rect(x+1, 31, 26, 7, 'K1'); s.text(x+3, 31, ('TOYS','SHOE','TAPE','CAFE')[i % 4], q); s.rect(x+1, 39, 26, 25, ('M4','B4','O4','T3')[i % 4]); s.rect(x+13, 42, 7, 22, 'P1')
+            for a in (4, 8, 22): s.rect(x+a, 46+a % 5, 3, 5, ('P2','M2','B2')[a % 3])
+    elif loc == 4:                             # snowy peaks and pines
+        import math
+        for i in range(256):
+            h = 34+13*abs(math.sin(i*math.pi*2/128))+5*abs(math.sin(i*math.pi*2/42.67+1)); s.rect(i, 64-h, 1, h, 'P2'); s.rect(i, 64-h, 1, 5+(i*7) % 4, 'W5'); s.rect(i, 69-h, 1, 2, 'B5')
+        for i in range(256): h = 15+4*math.sin(i*math.pi*2/128+2); s.rect(i, 64-h, 1, h, 'W4'); s.px(i, 64-h, 'W5')
+        for x in list(range(2, 250, 19)): s.rect(x+4, 52, 2, 8, 'D0'); s.poly([(x-1,55),(x+5,33+x % 7),(x+11,55)], 'T0'); s.poly([(x+2,44),(x+5,33+x % 7),(x+8,44)], 'W5'); s.line(x, 54, x+10, 54, 'W4')
+        for x in (30, 150): s.rect(x, 46, 20, 14, 'D1'); s.poly([(x-3,46),(x+10,36),(x+23,46)], 'W5'); s.rect(x+4, 50, 4, 5, 'O4'); s.rect(x+12, 50, 4, 5, 'O4')
     else:
         for i in range(256):
             import math
@@ -327,6 +368,38 @@ def postcard(loc):
         for x in range(4, 112, 14): s.rect(x, 110, 3, 16, 'D0'); s.rect(x, 110, 1, 16, 'D3')
         s.rect(0, 113, 116, 2, 'D3'); s.rect(0, 119, 116, 1, 'D1')
         for x, y in ((90,40),(104,46),(150,24)): s.line(x-4, y-2, x, y, 'K2'); s.line(x, y, x+4, y-2, 'K2')
+    elif loc == 3:
+        s.grad(0, 0, 240, 44, ['B1','B3','B5']); s.rect(0, 40, 240, 84, 'P2')
+        for x in range(-40, 260, 40): s.line(x, 42, x+40, 14, 'W4', 2); s.line(x+80, 42, x+40, 14, 'W3', 2)
+        s.rect(0, 12, 240, 3, 'W4'); s.rect(0, 38, 240, 4, 'W5'); s.rect(0, 42, 240, 2, 'P4')
+        for x, y, w in ((24,20,14),(150,24,18),(206,18,12)): s.rect(x, y, w, 2, 'W5'); s.rect(x+3, y-2, w-7, 2, 'W5')
+        for i, x in enumerate((2, 36, 172, 206)):                                 # upper floor shops
+            q = ('N0','N2','N1','N3')[i]; s.rect(x, 48, 32, 26, 'K1'); s.rect(x+2, 58, 28, 16, ('M4','O4','B4','T2')[i]); s.text(x+4, 49, ('TOYS','TAPE','CAFE','SHOE')[i], q); s.rect(x+12, 62, 7, 12, 'P1'); s.rect(x+4, 64, 5, 4, 'P2'); s.rect(x+22, 63, 5, 5, 'M2')
+        s.rect(0, 74, 240, 5, 'W4'); s.rect(0, 74, 240, 1, 'W5'); s.rect(0, 78, 240, 1, 'P0'); [s.rect(x, 66, 1, 8, 'B5') for x in range(0, 240, 6)]; s.rect(0, 65, 240, 1, 'W5')
+        for i, x in enumerate((-20, -20, 172, 206)):
+            s.rect(x, 82, 30, 42, 'K1'); s.rect(x+2, 92, 26, 32, ('B4','M4','O3','B3')[i]); s.text(x+3, 83, ('GAP!','HATS','FOOD','ZEN')[i], ('N1','N0','N2','N3')[i]); s.rect(x+10, 102, 10, 22, 'P1'); s.rect(x+4, 106, 4, 9, 'P2'); s.rect(x+22, 104, 4, 11, 'M2')
+        s.line(20, 128, 66, 78, 'K0', 7); s.line(20, 126, 66, 76, 'W3', 4); s.line(20, 122, 66, 72, 'K1', 2); [s.rect(22+q*4, 125-q*4, 3, 1, 'W5') for q in range(11)]
+        shopfront(s, 72, 124, ('M3','N1'), r); s.grad(0, 124, 240, 36, ['W4','P5','P4'])
+        for x in range(-60, 240, 30): s.line(x, 160, x+50, 124, 'P3')
+        s.rect(0, 124, 240, 1, 'W5'); s.rect(0, 136, 240, 1, 'P3')
+        for x in (2, 164): s.rect(x, 116, 9, 9, 'O1'); s.rect(x, 116, 9, 2, 'O3'); [s.ell(x+a, b, 4, 5, q) for a, b, q in ((1,111,'G1'),(7,110,'G0'),(4,106,'G2'))]
+    elif loc == 4:
+        s.grad(0, 0, 240, 100, ['K0','K2','B0','B1','P3','P5'])
+        for i in range(80): s.px(r.randrange(240), r.randrange(60), r.choice(['W5','B5','P5']))
+        for x in range(240):                                                       # aurora
+            y = 26+9*math.sin(x/28)+4*math.sin(x/11)
+            for k in range(26):
+                if ((x+k) & 1) == 0 or k < 7: (BAYER[int(y+k) & 3, x & 3] > k/28) and s.px(x, y+k, 'G2' if k < 9 else ('T2' if k < 17 else 'P4'))
+        for i in range(240): h = 62+17*abs(math.sin(i/31+.6))+6*abs(math.sin(i/9)); s.rect(i, 124-h, 1, h, 'P1'); s.rect(i, 124-h, 1, 9+(i*5) % 6, 'W5'); s.rect(i, 133-h+(i*5) % 6, 1, 2, 'B5')
+        for i in range(240): h = 30+7*math.sin(i/30+1); s.rect(i, 124-h, 1, h, 'W4'); s.px(i, 124-h, 'W5')
+        for x in (0, 18, 40, 172, 192, 214):
+            y = 70+x % 11; s.rect(x+9, 114, 4, 11, 'D0')
+            for k in range(4): w = 5+k*3; s.poly([(x+11-w,y+12+k*11),(x+11,y+k*10-2),(x+11+w,y+12+k*11)], 'T0' if k & 1 else 'T1'); s.line(x+12-w, y+12+k*11, x+10+w, y+12+k*11, 'W5'); s.line(x+11, y+k*10-1, x+7, y+5+k*10, 'W5')
+        shopfront(s, 72, 124, ('B3','N1'), r); s.poly([(68,68),(74,58),(162,58),(172,68)], 'W5'); s.rect(68, 66, 104, 2, 'B5'); [s.poly([(x,82),(x+2,82),(x+1,86+x % 4)], 'W5') for x in range(73, 168, 7)]; s.rect(72, 80, 96, 2, 'W5'); s.rect(75, 68, 90, 11, 'K1'); s.frame(75, 68, 90, 11, 'N1'); s.text(85, 70, 'FOR LEASE', 'N2', sp=2)
+        s.rect(0, 124, 240, 36, 'W5'); s.rect(0, 124, 240, 1, 'B5')
+        for i in range(70): x = r.randrange(240); s.rect(x, r.randrange(127, 160), r.randrange(4, 16), 1, r.choice(['B5','W4','P6']))
+        for x in range(152, 170, 6): s.rect(x, 128+(x % 4)*3, 3, 5, 'B4')
+        s.rect(148, 112, 12, 12, 'W5') if 0 else None; s.ell(60, 117, 7, 7, 'W5'); s.ell(60, 107, 5, 5, 'W4'); s.rect(58, 106, 1, 1, 'K0'); s.rect(61, 106, 1, 1, 'K0'); s.rect(60, 108, 3, 1, 'O2'); s.rect(55, 111, 10, 2, 'R1'); s.rect(56, 99, 8, 4, 'K1'); s.rect(54, 103, 12, 1, 'K1')
     else:
         s.grad(0, 0, 240, 100, ['K1','B0','P1','P3','M2','O2','O3'])
         for i in range(70): s.px(r.randrange(240), r.randrange(56), r.choice(['W5','P5','B5']))
@@ -351,30 +424,31 @@ def postcard(loc):
         for i in range(40): s.rect(r.randrange(240), r.randrange(126, 160), 2, 1, r.choice(['O2','O3','O1']))
     return s
 
-def attic():
-    """intro: a teenager's attic bedroom, rain outside, box of dead handhelds"""
+def contract():
+    """the landlord's desk: a lease to sign. Paper area 46..194 x 8..150"""
     s = Pix(240, 160); r = random.Random(5)
-    s.rect(0, 0, 240, 160, 'P0')
-    for x in range(0, 240, 14): s.rect(x, 0, 1, 118, 'K2'); s.rect(x+1, 0, 1, 118, 'P1')
-    s.poly([(0,0),(70,0),(0,64)], 'K1'); s.poly([(240,0),(170,0),(240,64)], 'K1'); s.line(70,0,0,64,'D2',3); s.line(168,0,238,64,'D2',3)
-    s.rbox(86, 14, 68, 56, 'D2', 'K0', 2, 'D3', 'D1'); s.grad(91, 19, 58, 46, ['K1','B0','P1','P3']); 
-    for x, w, h in ((91,10,20),(101,12,28),(113,9,16),(122,12,31),(134,15,22)): bld(s, x, w, h, 65, 'K1', 'P1', ['N2','N1','N0'], r, .4); 
-    s.rect(91, 65, 58, 5, 'D2'); s.rect(119, 19, 3, 46, 'D2'); s.rect(91, 41, 58, 2, 'D2'); s.rect(82, 69, 76, 4, 'D3'); s.rect(82, 72, 76, 1, 'K0')
-    for x, y, q, t in ((22,52,'M3','VOID'),(178,48,'B3','KICK')): s.rect(x, y, 36, 44, 'K0'); s.rect(x+2, y+2, 32, 40, q); s.ell(x+18, y+18, 10, 10, 'O4'); s.rect(x+4, y+18, 28, 2, q); s.rect(x+4, y+22, 28, 1, q); s.text(x+6, y+32, t, 'W5')
-    s.rect(0, 118, 240, 42, 'D1'); s.rect(0, 118, 240, 2, 'K0')
-    for y in range(120, 160, 8): s.rect(0, y, 240, 1, 'D2'); s.rect(0, y+7, 240, 1, 'D0')
-    # CRT + glow
-    s.rect(12, 106, 64, 24, 'K0'); s.rect(13, 107, 62, 22, 'D3'); s.rect(13, 107, 62, 2, 'S3'); s.rect(16, 113, 56, 13, 'D1')
-    s.rbox(20, 70, 48, 38, 'W1', 'K0', 2, 'W3', 'W0'); s.rbox(25, 74, 32, 28, 'B0', 'K0', 2); s.grad(27, 76, 28, 24, ['B3','B4','B5']); s.text(29, 84, "SNOW", 'W5'); s.rect(60, 78, 4, 4, 'K1'); s.rect(60, 86, 4, 4, 'K1')
-    # cardboard box of handhelds
-    s.poly([(150,112),(214,112),(220,150),(144,150)], 'K0'); s.poly([(151,114),(213,114),(218,148),(146,148)], 'D3'); s.poly([(146,148),(151,114),(158,114),(154,148)], 'D2'); s.rect(152, 106, 60, 9, 'K1')
-    for i, x in ((0,152),(2,170),(7,190)): 
-        t = device(i, 32, True).crop(0, 0, 32, 18); s.blit(t, x-4, 97)
-    s.poly([(144,114),(153,108),(151,122),(140,124)], 'S3'); s.poly([(220,114),(211,108),(213,122),(226,124)], 'S3'); s.rect(151, 114, 62, 2, 'S3'); s.text(163, 126, "BROKEN", 'R0'); s.rect(162, 136, 40, 1, 'R0')
-    # lamp pool of light
-    for y in range(120, 160):
-        for x in range(76, 146):
-            if ((x-110)/34)**2+((y-140)/16)**2 < 1 and (x+y) & 1: s.px(x, y, 'S2')
+    s.rect(0, 0, 240, 160, 'D1')
+    for y in range(0, 160, 20): s.rect(0, y, 240, 1, 'D2'); s.rect(0, y+19, 240, 1, 'D0'); [s.rect(r.randrange(240), y+r.randrange(3, 18), r.randrange(10, 40), 1, 'D2') for _ in range(7)]
+    s.ell(120, 60, 118, 70, 'D2'); s.rect(38, 14, 164, 146, 'D0'); s.rect(42, 5, 160, 155, 'R0'); s.rect(42, 5, 160, 1, 'R2')            # blotter
+    s.poly([(52,12),(200,16),(198,160),(50,160)], 'W2'); s.rect(46, 8, 148, 152, 'W5'); s.rect(46, 8, 148, 1, 'W4'); s.rect(193, 8, 1, 152, 'W3')
+    s.rect(108, 3, 24, 9, 'K0'); s.rect(109, 4, 22, 7, 'W2'); s.rect(109, 4, 22, 2, 'W4'); s.rect(115, 1, 10, 4, 'W1')
+    s.ell(19, 28, 14, 14, 'K0'); s.ell(19, 28, 12.5, 12.5, 'W4'); s.ell(19, 27, 9, 9, 'D0'); s.ell(17, 25, 4, 2, 'D2'); s.rect(31, 24, 6, 9, 'W4'); s.rect(32, 26, 3, 5, 'D1')      # coffee
+    s.box(208, 20, 24, 14, 'K2', 'K0', 'W1'); s.rect(211, 23, 18, 8, 'R1'); s.rect(211, 23, 18, 2, 'R2')                                                               # ink pad
+    s.rect(212, 60, 3, 22, 'O4'); s.ell(213, 57, 7, 7, 'K0'); s.ell(213, 57, 5.6, 5.6, 'O4'); s.ell(213, 57, 2.5, 2.5, 'D1'); s.rect(215, 74, 5, 3, 'O3'); s.rect(215, 79, 4, 2, 'O3'); s.rect(212, 60, 1, 22, 'O5')   # keys
+    for i, (x, y) in enumerate(((6, 78), (10, 96))): s.rect(x, y, 26, 14, 'K0'); s.rect(x+1, y+1, 24, 12, ('G1','G0')[i]); s.frame(x+3, y+3, 20, 8, 'G2'); s.text(x+11, y+3, "$", 'G3')
+    return s
+
+def matview():
+    """repair mat for taking things apart: device centred at (120,66), four part trays"""
+    s = Pix(240, 160)
+    s.rect(0, 0, 240, 160, 'T0')
+    for x in range(0, 240, 8): s.rect(x, 0, 1, 160, 'G0')
+    for y in range(0, 160, 8): s.rect(0, y, 240, 1, 'G0')
+    for x in range(0, 240, 40): s.rect(x, 0, 1, 160, 'T1')
+    for y in range(0, 160, 40): s.rect(0, y, 240, 1, 'T1')
+    s.frame(2, 17, 236, 102, 'T1')
+    for x in (4, 188):
+        for y in (20, 69): s.rbox(x, y, 48, 47, 'K2', 'K0', 3, 'W1', 'K1'); s.rbox(x+3, y+3, 42, 41, 'P0', 'K1', 2)
     return s
 
 def benchview():

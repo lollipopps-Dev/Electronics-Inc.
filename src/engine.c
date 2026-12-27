@@ -115,8 +115,8 @@ void obj(int x, int y, int sz, int tile, int pb, int prio, int fl) {
   if (fl & OF_AFF) { x -= w / 2; y -= h / 2; w *= 2; h *= 2; }
   if (noam >= 128 || x <= -w || x >= 240 || y <= -h || y >= 160) return;
   Oam *o = &oam[noam++];
-  o->a0 = (y & 255) | (sz >> 2) << 14 | (fl & OF_BLEND ? 0x400 : 0) | (fl & OF_AFF ? 0x300 : 0) | (fl & OF_MOSAIC ? 0x1000 : 0);
-  o->a1 = (x & 511) | (sz & 3) << 14 | (fl & OF_AFF ? (fl >> 8 & 31) << 9 : (fl & OF_HFLIP ? 0x1000 : 0) | (fl & OF_VFLIP ? 0x2000 : 0));
+  o->a0 = (y & 255) | (sz >> 2) << 14 | (fl & OF_BLEND ? 0x400 : 0) | (fl & OF_AFF ? 0x300 : fl & OF_AFFN ? 0x100 : 0) | (fl & OF_MOSAIC ? 0x1000 : 0);
+  o->a1 = (x & 511) | (sz & 3) << 14 | (fl & (OF_AFF | OF_AFFN) ? (fl >> 8 & 31) << 9 : (fl & OF_HFLIP ? 0x1000 : 0) | (fl & OF_VFLIP ? 0x2000 : 0));
   o->a2 = tile | prio << 10 | pb << 12;
 }
 void obj_affine(int s, int sc, int ang) {
