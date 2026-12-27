@@ -2,11 +2,34 @@
 
 <img src="https://raw.githubusercontent.com/lollipopps-Dev/Electronics-Inc./claude/nice-cannon-bgpxmt/docs/media/opening.gif" width="480" alt="The new opening: broken machines fall, come back to life, and the town lights up">
 
-**The repair update.** Redrawn machines, two new repairs, and a manual that shows you how.
+**Build your own brand.** Design your own handhelds and consoles, move or sell your shop, and repair machines that finally look the part.
 
 </div>
 
 ## What's new
+
+### Make your own machines
+Buy every upgrade and you win the **Maxed Out** trophy. From then on you stop dealing in other companies' machines and make your own. Choose the body, shell, buttons, screen, quality and extras, give it a name, and build it. Customers will buy, sell back, trade and bring in only the machines you made.
+
+<div align="center">
+<img src="https://raw.githubusercontent.com/lollipopps-Dev/Electronics-Inc./claude/nice-cannon-bgpxmt/docs/media/studio.gif" width="49%" alt="Designing a handheld in the design studio"> <img src="https://raw.githubusercontent.com/lollipopps-Dev/Electronics-Inc./claude/nice-cannon-bgpxmt/docs/media/build.png" width="49%" alt="Building your own models">
+</div>
+
+<div align="center">
+<img src="https://raw.githubusercontent.com/lollipopps-Dev/Electronics-Inc./claude/nice-cannon-bgpxmt/docs/media/designs.png" width="100%" alt="The 16 bodies you can design with">
+</div>
+
+### Move, or sell up
+Earn $3,000 in total to unlock both in the terminal's new **SHOP** tab.
+- **Move** to another street and keep your cash, stock, upgrades and designs
+- **Sell the shop** and start over with a new one. You keep your trophies and a small nest egg
+
+### Trophies
+Four to earn. They stay on the title screen, even after you start again.
+
+<div align="center">
+<img src="https://raw.githubusercontent.com/lollipopps-Dev/Electronics-Inc./claude/nice-cannon-bgpxmt/docs/media/office.png" width="32%" alt="The SHOP tab"> <img src="https://raw.githubusercontent.com/lollipopps-Dev/Electronics-Inc./claude/nice-cannon-bgpxmt/docs/media/trophy.png" width="32%" alt="Unlocking a trophy"> <img src="https://raw.githubusercontent.com/lollipopps-Dev/Electronics-Inc./claude/nice-cannon-bgpxmt/docs/media/sale.png" width="32%" alt="The final tally after selling a shop">
+</div>
 
 ### Every machine redrawn
 All 24 handhelds and consoles have cleaner, more realistic shapes. Buttons and D-pads no longer touch the screen, and nothing sticks out of the shell.
@@ -48,4 +71,4 @@ There is one save slot, balance past the first week still needs work, and the ga
 
 **Full list of changes:** [CHANGELOG.md](https://github.com/lollipopps-Dev/Electronics-Inc./blob/claude/nice-cannon-bgpxmt/CHANGELOG.md)
 
-`SHA-256: d6df19a35cf451133902b8645d3735b2ede796a778ceb75044b10debf73043c2`
+`SHA-256: e364105412347a24690e6fd4c1242a169e875c2030eb1c4991545f549c7f8fb5`

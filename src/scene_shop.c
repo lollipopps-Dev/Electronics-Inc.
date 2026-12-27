@@ -176,7 +176,7 @@ static int serve(void) {
   int k = pick_kind(b->kind); if (k < 0) { toast("No room! Sell or scrap something."); leave(b, 0); return 0; }
   Visitor v = {k, b->look, rrange(3, 4) + (G.loc == L_MAPLE || G.loc == L_FROST) - (G.loc == L_NEON && rnd(2)), {0}, -1, b->angry};
   if (k == V_BUY || k == V_TRADE) { int best = -1; for (int i = 0; i < G.nstock; i++) { Item *it = &G.stock[i]; if (it->flags & IF_BROKEN) continue; int s = rnd(100) + it->cond * 8 + (look_trait[b->look] == TR_COLLECT && (is_console(it->type) || it->flags & IF_GOLD) ? 50 : 0) + (it->type == G.hot ? 60 : 0) - (it->type == G.cold ? 40 : 0); if (s > best) { best = s; v.mine = i; } } }
-  if (k != V_BUY) { do v.theirs = random_item(G.rep / 25 + (G.loc == L_HARBOR) + 2 * (G.loc == L_FROST)); while (k == V_TRADE && (v.theirs.type == G.stock[v.mine].type || v.theirs.flags & IF_BROKEN)); }
+  if (k != V_BUY) { do v.theirs = random_item(G.rep / 25 + (G.loc == L_HARBOR) + 2 * (G.loc == L_FROST)); while (k == V_TRADE && ((!G.maker && v.theirs.type == G.stock[v.mine].type) || v.theirs.flags & IF_BROKEN)); }
   if (k == V_REPAIR) { v.theirs.flags = IF_BROKEN; if (v.theirs.cond > 3) v.theirs.cond = 3; }
   frame_hook = NULL; fade_out(10); int d = scene_haggle(&v); shop_load(); leave(b, d ? 1 : -1); return 1;
 }
@@ -211,9 +211,12 @@ static void camera(int snap) {
   if (snap) { fx = tx * 16; fy = ty * 16; } fx += (tx * 16 - fx) / 10; fy += (ty * 16 - fy) / 10; camx = (fx + 8) >> 4; camy = (fy + 8) >> 4;
 }
 static void bg_still(void) { draw_world(); }
+static void bank_coins(void) { if (G.coins) { G.cash += G.coins; G.earned += G.coins; G.t_arcade += G.coins; G.coins = 0; } }
 int scene_shop(void) {
+  if (maxed() && !G.maker) scene_maxed();
   memset(act, 0, sizeof act); act[0].on = 1; act[0].look = G.look; act[0].x = 160 * 16; act[0].y = 94 * 16; clock_t_ = 0; spawn_t = 100; toast_t = 0; shown_cash = G.cash; camera(1);
   shop_load(); hud(1); draw_world(); fade_in(20); int ending = 0;
+  if (G.earned >= DEED_NEED && !(G.tips & 1)) { G.tips |= 1; toast("New in the terminal: the SHOP tab!"); }
   if (G.day == 1) toast("Serve guests from behind the counter!");
   for (;;) {
     player(); camera(0); for (int i = 1; i < NACT; i++) if (act[i].on) customer(&act[i]);
@@ -233,7 +236,7 @@ int scene_shop(void) {
       if (z == Z_SERVE) { if (serve()) { hud(1); draw_world(); camera(0); fade_in(12); } }
       else if (z == Z_PC || z == Z_SHELF || (z == Z_BENCH)) {
         sfx(SFX_OK); frame_hook = NULL; fade_out(8); cv_clear(); int up = 0; for (int i = 0; i < NUPG; i++) up += G.upg[i];
-        if (z == Z_PC) scene_terminal(); else if (z == Z_SHELF) scene_stock(0); else if (scene_bench_menu()) clock_t_ = clampi(clock_t_ + 160, 0, DAY_FRAMES - 1);
+        if (z == Z_PC) { int r = scene_terminal(); if (r == 1 && scene_move()) { bank_coins(); return 1; } if (r == 2 && scene_sell()) return 2; if (maxed() && !G.maker) { scene_maxed(); up = 0; for (int i = 0; i < NUPG; i++) up += G.upg[i]; } } else if (z == Z_SHELF) scene_stock(0); else if (scene_bench_menu()) clock_t_ = clampi(clock_t_ + 160, 0, DAY_FRAMES - 1);
         for (int i = 0; i < NUPG; i++) up -= G.upg[i];
         shop_load(); hud(1); draw_world(); fade_in(10); if (up) { toast("Upgrade installed. Looking good!"); sfx(SFX_WIN); for (int i = 0; i < 4; i++) sparkle_burst(rrange(30, 210), rrange(30, 130), 6); }
       }
@@ -247,6 +250,6 @@ int scene_shop(void) {
       sfx(SFX_OK); frame_hook = bg_still; r_bldcnt = 0x2EFE; r_bldy = 8; int q = scene_pause(); r_bldcnt = 0x2E00; r_bldy = 0; frame_hook = NULL; walk_pals(); cv_clear(); hud(1); label_id = -1; if (q) { fade_out(16); return 0; }
     }
   }
-  if (G.coins) { G.cash += G.coins; G.earned += G.coins; G.t_arcade += G.coins; G.coins = 0; }
+  bank_coins();
   fade_out(24); cv_clear(); return 1;
 }

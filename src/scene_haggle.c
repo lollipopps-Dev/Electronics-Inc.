@@ -7,6 +7,12 @@ static const char *const l_open[4][5] = {
   {"Swap you my %s for your %s?", "My %s, your %s. What do you say?", "Trade? My %s for that %s.", "I'd give up my %s for that %s.", "One %s for one %s. Deal?"},
   {"My %s just died. Could you fix it for $%d?", "This %s won't turn on. Is $%d enough?", "Please save my %s! I can pay $%d.", "I sat on my %s. Don't laugh. $%d?", "My brother \"fixed\" this %s. $%d to undo it?"},
 };
+static const char *const l_own[4][5] = {                // the same, once the shop makes its own machines
+  {"Is that the new %s? I've got $%d!", "Everyone's talking about the %s. $%d?", "You made the %s here? Wow! $%d?", "I saved up for a %s. Is $%d okay?", "One %s, please! Will you take $%d?"},
+  {"I love my %s, but rent is due. $%d?", "I got two %s for my birthday! $%d for one?", "Would you buy back this %s for $%d?", "Moving house. My %s goes for $%d.", "Selling my %s for your next one! $%d?"},
+  {"Swap you my %s for your %s?", "My %s, your %s. What do you say?", "Trade? My %s for that %s.", "I'd give up my %s for that %s.", "One %s for one %s. Deal?"},
+  {"My %s just died. Could you fix it for $%d?", "You built this %s, so you can fix it! $%d?", "Please save my %s! I can pay $%d.", "I sat on my %s. Don't laugh. $%d?", "I wore out my %s already. $%d to fix it?"},
+};
 static const char *const l_yes[6] = {"Deal! You're the best.", "Sold! Pleasure doing business.", "Okay, that's fair.", "Yes! I'll tell my friends.", "Shake on it!", "You drive a fair bargain."};
 static const char *const l_no[5] = {"Hmm, no. How about $%d?", "Too steep for me. $%d?", "Meet me closer to $%d?", "I was thinking $%d.", "Let's say $%d."};
 static const char *const l_no_sell[5] = {"I can't go that low. $%d?", "It's worth more to me. $%d?", "Meet me closer to $%d?", "I was hoping for $%d.", "Let's say $%d."};
@@ -54,7 +60,7 @@ static void card(Visitor *v, int p, int live, int done) {
   } else {
     item_rows(18, k == V_REPAIR ? "" : NULL, k == V_BUY ? mine : &v->theirs);
     if (k == V_BUY) { row(39, "Worth", item_value(mine), C_Y, 0); row(49, "You paid", mine->paid, C_G, 0); row(60, live ? "You ask" : "They pay", p, C_W, 0); lab = g < 0 ? "YOU LOSE" : G.loc == L_MALL ? "AFTER MALL CUT" : "YOU MAKE"; }
-    else if (k == V_SELL) { row(39, broke ? "Once fixed" : "Worth", fixed_value(&v->theirs), C_Y, 0); if (broke) row(49, "Parts", parts_cost(v->theirs.type), C_G, 0); row(broke ? 60 : 50, live ? "You offer" : "They want", p, C_W, 0); lab = g < 0 ? "YOU'D LOSE" : broke ? "PROFIT ONCE FIXED" : "PROFIT IF SOLD"; }
+    else if (k == V_SELL) { row(39, broke ? "Once fixed" : "Worth", fixed_value(&v->theirs), C_Y, 0); if (broke) row(49, "Parts", parts_cost(v->theirs.type), C_G, 0); row(broke ? 60 : 50, live ? "You offer" : "They want", p, C_W, 0); lab = g < 0 ? "YOU'D LOSE" : broke ? "PROFIT IF FIXED" : "PROFIT IF SOLD"; }
     else { txt(CX + 7, 28, fault_name(v->theirs.type, v->theirs.fault), C_O); row(39, "Usual fee", fee_usual(v->theirs.type), C_Y, 0); row(49, "Parts", 0, C_G, 0); row(60, live ? "You ask" : "They pay", p, C_W, 0); lab = "YOU EARN"; }
   }
   cv_rect(CX + 7, 70, CR - CX - 12, 1, C_P3); txt(CX + 7, 74, lab, C_P5);
@@ -84,7 +90,7 @@ static int slider(Visitor *v, int offer, int *out) {
       txt(134, 134, I_LEFT I_RIGHT " $1    " I_UP I_DOWN " $10", C_P5); txt(134, 146, I_A " say it   " I_B " back", C_P5); dirty = 0;
     }
     int o = p; if (key_rep & K_RIGHT) p++; if (key_rep & K_LEFT) p--; if (key_rep & K_UP) p += 10; if (key_rep & K_DOWN) p -= 10;
-    p = v->kind == V_SELL ? clampi(p, 1, offer) : clampi(p, offer, 2500);      // never worse than what is on the table
+    p = v->kind == V_SELL ? clampi(p, 1, offer) : clampi(p, offer, 9000);      // never worse than what is on the table
     if (o != p) { dirty = 1; sfx(SFX_MOVE); }
     draw_scene(v, 0, t); frame();
     if (key_hit & K_A) { *out = p; sfx(SFX_OK); return 1; } if (key_hit & K_B) { sfx(SFX_BACK); return 0; }
@@ -117,8 +123,8 @@ int scene_haggle(Visitor *v) {
   card(v, offer, 0, 0); draw_heart_row(5, 101, pat, pmax);
   for (slide = 80; slide > 0; slide -= 1 + slide / 7) { set_fade(clampi(slide / 2 - 8, 0, 32), 0); draw_scene(v, 0, 0); frame(); }
   slide = 0; set_fade(0, 0);
-  item_name(nm, &v->theirs); if (my) item_name(nm2, my); int r = rnd(5);
-  if (v->kind == V_TRADE) speech(v, fmt(b, l_open[2][r], nm, nm2), 1); else speech(v, fmt(b, l_open[v->kind][r], v->kind == V_BUY ? nm2 : nm, offer), 0);
+  item_name(nm, &v->theirs); if (my) item_name(nm2, my); int r = rnd(5); const char *const (*lo_)[5] = shown->type >= NTYPES ? l_own : l_open;
+  if (v->kind == V_TRADE) speech(v, fmt(b, lo_[2][r], nm, nm2), 1); else speech(v, fmt(b, lo_[v->kind][r], v->kind == V_BUY ? nm2 : nm, offer), 0);
   if (v->kind == V_TRADE) speech(v, fmt(b, offer > 0 ? "I'll add $%d on top." : offer < 0 ? "But you'd owe me $%d." : "Straight swap!", absi(offer)), 0);
   int sel = 0, done = 0;
   while (!done) {
@@ -156,7 +162,7 @@ int scene_haggle(Visitor *v) {
   if (deal) {
     int nice = high ? limit - price > ref / 10 : price - limit > ref / 10, net = v->kind == V_REPAIR ? price : sale_net(price); add_rep(nice ? 1 : (int)rnd(2)); mood = FACE_HAPPY; sfx(SFX_CASH);
     card(v, price, 0, 1); sparkle_burst(188, 88, 16);
-    if (v->kind == V_BUY) { G.cash += net; G.earned += net; G.t_sales += net; G.n_sold++; stock_remove(v->mine); }
+    if (v->kind == V_BUY) { if (my->type >= NTYPES) G.own_sold++; G.cash += net; G.earned += net; G.t_sales += net; G.n_sold++; stock_remove(v->mine); }
     else if (v->kind == V_SELL) { G.cash -= price; G.t_buys += price; v->theirs.paid = price; stock_add(v->theirs); G.n_bought++; }
     else if (v->kind == V_TRADE) { G.cash += net; if (price > 0) { G.t_sales += net; G.earned += net; } else G.t_buys -= price; v->theirs.paid = clampi(my->paid - price, 0, 9999); *my = v->theirs; G.seen |= 1u << v->theirs.type; G.n_traded++; }
     else { int j = job_free(); if (j >= 0) { Job *q = &G.jobs[j]; q->active = 1; q->type = v->theirs.type; q->look = v->look; q->days = 2; q->fee = price; q->fault = v->theirs.fault; } }

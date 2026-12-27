@@ -287,6 +287,19 @@ DEV = [
  ('LASER KING',  1991, 420, 'clux',  ('K0','K2','O4'), 'O4', ('K1','N0')),
 ]
 
+# ---- bodies the player can design with. The colours are stand-ins that the game swaps while it runs (see KIT_ROLE)
+KIT_ROLE = ['F0', 'F1', 'F2', 'S0', 'S1', 'S2', 'D0', 'D1']           # shell dark/mid/light, buttons, screen dark/light, d-pad, d-pad edge
+KITS = [(n, 1998, v, lay, ('F0', 'F1', 'F2'), 'S0', ('S1', 'S2')) for n, v, lay in (
+ ('CLASSIC', 44, 'brick'), ('POCKET', 52, 'slim'), ('RAINBOW', 64, 'color'), ('WIDE', 84, 'wide'), ('LANDER', 90, 'adv'), ('FLIP', 110, 'fold'), ('TWIN', 130, 'duo'),
+ ('POD', 36, 'egg'), ('MINI', 96, 'micro'), ('GLIDER', 150, 'glide'), ('GOGGLES', 240, 'virt'),
+ ('CUBE', 180, 'cbox'), ('SAUCER', 200, 'cround'), ('DOME', 215, 'ctop'), ('DISC', 260, 'cdisc'), ('DELUXE', 400, 'clux'))]
+KIT_HAND = 11
+SHELLS = [('GREY','W2','W3','W4'), ('WHITE','W3','W4','W5'), ('BLACK','K0','K2','W1'), ('RED','R0','R1','R2'), ('ORANGE','O1','O2','O3'), ('YELLOW','O3','O4','O5'), ('GREEN','G0','G1','G2'),
+          ('LIME','G1','G2','G3'), ('TEAL','T0','T2','T3'), ('SKY','B2','B3','B4'), ('BLUE','B0','B2','B3'), ('PURPLE','P1','P3','P4'), ('PINK','M1','M3','M4')]
+BUTTONS = [('PINK','M3'), ('RED','R1'), ('ORANGE','O2'), ('YELLOW','O4'), ('GREEN','G2'), ('TEAL','T2'), ('BLUE','B3'), ('PURPLE','P4'), ('WHITE','W5'), ('GREY','W2'), ('BLACK','K1')]
+SCREENS = [('LEAF','G0','G2'), ('ICE','B0','B4'), ('NEON','P1','N0'), ('AMBER','O0','O4'), ('RUBY','K0','R1'), ('MONO','W1','W4'), ('AQUA','T0','T3'), ('CANDY','M1','M5')]
+ALL = DEV + KITS
+
 def erode(q, t):
     for _ in range(t): p = np.pad(q, 1); q = p[1:-1, 1:-1] & p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:]
     return q
@@ -295,7 +308,7 @@ def layers(i, size=64, broken=False):
     """-> (shell, screen, buttons) drawn separately so the repair bench can take them apart.
     Coordinates are in 64ths of the sprite. Shell details are clipped to the shell, and
     tests/check_art.py makes sure controls never touch the screen or the edge."""
-    k = size/64; d = DEV[i]; (bd, bm, bl), ac, (sd, sl) = d[4], d[5], d[6]; lay = d[3]; big = size >= 64
+    k = size/64; d = ALL[i]; (bd, bm, bl), ac, (sd, sl) = d[4], d[5], d[6]; lay = d[3]; big = size >= 64
     s, scr, bt = Pix(size, size), Pix(size, size), Pix(size, size); R = lambda v: int(round(v*k)); one = max(1, R(1))
     def body(x, y, w, h, r=4, cols=None):
         d_, m_, l_ = cols or (bd, bm, bl); X, Y, X2, Y2 = R(x), R(y), R(x+w), R(y+h); r = max(1, R(r)); s.rbox(X, Y, X2-X, Y2-Y, m_, 'K0', r, l_, d_)
@@ -321,7 +334,9 @@ def layers(i, size=64, broken=False):
         if broken: scr.line(X+2, Y+H//2, X+W-3, Y+H//2, 'W1'); return
         scr.rect(X+one*2, Y+one, W-4*one, H-2*one, sl); scr.rect(X+one*3, Y+one, max(1, W//2), 1, 'W5'); scr.rect(X+W-one*5, Y+one, one, H-2*one, sd)
     def well(X, Y, r): acc(lambda t: t.ell(X, Y, r, r, bd)) if big else None
-    dark = sum(RGB[c(bm)]) < 270; PB, PH = ('W0', 'W2') if dark and big else ('K1', 'W1')          # controls stay visible on dark machines
+    dark = sum(RGB[c(bm)]) < 270; PB, PH = ('W0', 'W2') if dark and big else ('K1', 'W1')
+    if i >= len(DEV): PB, PH = 'D0', 'D1'
+    own = lambda fixed, role=None: (role or ac) if i >= len(DEV) else fixed          # on a design kit, every button and screen takes the player's colour
     def dpad(x, y, h=5.5):
         q = max(1, R(h*.62)); q += (q & 1) ^ 1; H = max(1, R(h)); X, Y = R(x), R(y); well(X, Y, H+one+.5)
         bt.rect(X-H, Y-q//2, 2*H+1, q, PB); bt.rect(X-q//2, Y-H, q, 2*H+1, PB)
@@ -351,7 +366,7 @@ def layers(i, size=64, broken=False):
     elif lay == 'swan':
         body(3, 14, 58, 36, 9); screen(21, 20, 22, 22)
         for q in ((11.5,21.5),(11.5,28),(8.2,24.7),(14.8,24.7),(11.5,35),(11.5,41.5),(8.2,38.2),(14.8,38.2)): bt.rect(R(q[0])-max(1, R(1.2)), R(q[1])-max(1, R(1.2)), max(2, R(2.6)), max(2, R(2.6)), 'K1'); big and bt.rect(R(q[0])-R(1.2), R(q[1])-R(1.2), R(2.6), 1, 'W1')
-        btn(55.5, 35, 2.6, 'M3'); btn(50.2, 40.5, 2.6, 'M3'); pill(50, 21.5, 5); dots(50, 27, 3, 2)
+        btn(55.5, 35, 2.6, own('M3')); btn(50.2, 40.5, 2.6, 'M3'); pill(50, 21.5, 5); dots(50, 27, 3, 2)
     elif lay == 'adv':
         shoulders(5, 12.5, 15, 9, 44); body(1, 16, 62, 33, 10); acc(lambda t: t.rbox(R(17), R(18.5), R(30), R(25.5), 'K2', 'K1', max(1, R(3)))) if big else None
         screen(21, 21.5, 22, 17.5, 1.7); dpad(9.8, 28.5, 4.9); btn(57, 25.8, 2.8); btn(51.6, 30, 2.8); pill(6.5, 37.2, 5); pill(6.5, 41, 5); grill(51, 38, 3)
@@ -368,9 +383,9 @@ def layers(i, size=64, broken=False):
         arm = Pix(size, size); [arm.line(R(a), R(36), R(b), R(58), 'K0', max(2, R(4.6))) for a, b in ((22, 13), (42, 51))]; q = arm.a >= 0; s.a[q] = c('K0'); s.a[erode(q, 1)] = c('W0')
         body(9, 55, 46, 7, 2, ('K2', 'W0', 'W2')); body(5, 7, 54, 32, 10)
         for x in (11, 34):
-            X, Y = R(x), R(12); scr.rbox(X, Y, R(19), R(17), 'K1', 'K0', max(1, R(4))); scr.rbox(X+R(3), Y+R(3.5), R(13), R(10), 'K2' if broken else 'R0', 'K0', 1)
+            X, Y = R(x), R(12); scr.rbox(X, Y, R(19), R(17), 'K1', 'K0', max(1, R(4))); scr.rbox(X+R(3), Y+R(3.5), R(13), R(10), 'K2' if broken else own('R0', sd), 'K0', 1)
             if broken: scr.line(X+R(5), Y+R(5), X+R(14), Y+R(12), 'W4')
-            else: scr.rect(X+R(5), Y+R(6), R(4), max(1, R(2)), 'R2'); scr.rect(X+R(8), Y+R(10), R(6), max(1, R(1.6)), 'R2')
+            else: scr.rect(X+R(5), Y+R(6), R(4), max(1, R(2)), own('R2', sl)); scr.rect(X+R(8), Y+R(10), R(6), max(1, R(1.6)), own('R2', sl))
         btn(20, 33.7, 1.9, 'W2'); btn(44, 33.7, 1.9, 'O4'); arect(28, 32.5, 8, 2, 'R2')
     elif lay == 'egg':
         s.ell(R(32), R(6.5), 5*k, 5*k, 'K0'); s.ell(R(32), R(6.5), 3.6*k, 3.6*k, 'W3'); s.ell(R(32), R(6), 1.7*k, 1.7*k, 'K1')
@@ -378,10 +393,10 @@ def layers(i, size=64, broken=False):
         acc(lambda t: t.ell(R(32), R(32), 14.5*k, 13*k, bl)); acc(lambda t: t.ell(R(32), R(32), 13*k, 11.6*k, bd)); screen(24.5, 25, 15, 14, 1.8); btn(22.5, 50, 2.6); btn(32, 53, 2.6); btn(41.5, 50, 2.6)
     elif lay == 'micro':
         body(3, 18, 58, 27, 6); acc(lambda t: t.rect(R(17.5), 0, R(29), size, 'K2')) if big else None; arect(17.5, 19, 1, 25, bd); arect(46, 19, 1, 25, bd)
-        screen(22, 23.5, 20, 15); dpad(10.8, 31, 4.6); btn(56, 28.5, 2.3, 'R1'); btn(51, 33.5, 2.3, 'R1'); pill(24, 41.8, 4); pill(35.5, 41.8, 4); dots(6.5, 39.5, 3, 1)
+        screen(22, 23.5, 20, 15); dpad(10.8, 31, 4.6); btn(56, 28.5, 2.3, own('R1')); btn(51, 33.5, 2.3, own('R1')); pill(24, 41.8, 4); pill(35.5, 41.8, 4); dots(6.5, 39.5, 3, 1)
     elif lay == 'glide':
         body(0, 17, 64, 30, 11); screen(18, 21, 28, 18, 1.8); dpad(9.6, 27, 4.3); X, Y = R(11.5), R(37.5); well(X, Y, 3.4*k); bt.ell(X, Y, 2.6*k, 2.6*k, 'K0'); bt.ell(X, Y, 1.8*k, 1.8*k, 'W2')
-        for q, col in (((54.4, 25), 'G2'), ((58.2, 29), 'R2'), ((54.4, 33), 'B4'), ((50.6, 29), 'M4')): btn(*q, 1.6, col)
+        for q, col in (((54.4, 25), 'G2'), ((58.2, 29), 'R2'), ((54.4, 33), 'B4'), ((50.6, 29), 'M4')): btn(*q, 1.6, own(col))
         pill(22, 43.2, 4); pill(38, 43.2, 4); dots(51, 38.5, 3, 1)
     elif lay == 'vector':
         body(9, 1, 46, 48, 4); acc(lambda t: t.rbox(R(12), R(4), R(40), R(37), 'K1', 'K0', max(1, R(3)))) if big else None; screen(17, 8, 30, 29, 2.4); body(4, 48, 56, 15, 3); btn(14, 55.5, 3.6, 'K1'); [btn(29+a*7.5, 55.5, 2.2) for a in range(4)]; grill(41, 43, 3); arect(13, 43.5, 12, 1.5, ac)
@@ -410,7 +425,7 @@ def device(i, size=64, broken=False):
 def parts(i):
     """96x96 repair layers: inside of the back, front shell with holes, buttons, screen, circuit board,
     outside of the back (mirrored, as you see it after turning the machine over), screen switched off; plus 4 screw positions on the back"""
-    n = 96; sh, scr, bt = layers(i, n); bd, bm, bl = DEV[i][4]; ac = DEV[i][5]; m = sh.a >= 0; yy, xx = np.mgrid[0:n, 0:n]
+    n = 96; sh, scr, bt = layers(i, n); bd, bm, bl = ALL[i][4]; ac = ALL[i][5]; m = sh.a >= 0; yy, xx = np.mgrid[0:n, 0:n]
     back = Pix(n, n); back.a[m] = c('K0'); back.a[erode(m, 1)] = c(bm); back.a[erode(m, 3)] = c(bd); back.a[erode(m, 4)] = c('K1')
     front = sh.copy(); hole = lambda q: q & m; front.a[hole(bt.a >= 0)] = c('K1'); front.a[hole(scr.a >= 0)] = c('K0')
     im = erode(m, 6); board = Pix(n, n); board.a[erode(m, 5)] = c('K0'); board.a[im] = c('G1')
@@ -423,18 +438,18 @@ def parts(i):
     core = erode(f, 8); core = core if core.sum() > 60 else erode(f, 5); ys, xs = np.where(core); x0, x1 = xs.min(), xs.max(); y0, y1 = ys.min(), ys.max(); W, H = x1-x0, y1-y0
     def put(fn):
         t = Pix(n, n); fn(t); q = (t.a >= 0) & erode(f, 4); out.a[q] = t.a[q]
-    consol = i >= 18; mx = (x0+x1)//2; tall = H > W; lw = min(W-10, 40); lh = min(H//3, 16) if tall else min(H//3+3, 14); ly = y0+(13 if DEV[i][3] == 'egg' else 7) if tall else y0+(3 if H > 24 else 0)
+    consol = ALL[i][3] in ('cbox', 'cround', 'ctop', 'cdisc', 'clux'); mx = (x0+x1)//2; tall = H > W; lw = min(W-10, 40); lh = min(H//3, 16) if tall else min(H//3+3, 14); ly = y0+(13 if ALL[i][3] == 'egg' else 7) if tall else y0+(3 if H > 24 else 0)
     put(lambda t: [t.rect(x0+6, q, W-12, 1, bd) for q in range(y1-(H//2 if tall else H//3+3), y1-2, 3)])           # vents / battery door ribs
     bh = max(12, H//3) if H > 24 else 8; bw = max(24, int(W*.62)); by = y1-bh-(1 if tall else 0)
     if consol: put(lambda t: (t.box(mx-bw//2, y1-12, bw, 11, 'K1', 'K0', 'W0'), [t.ell(mx-bw//2+7+q*8, y1-7, 2.6, 2.6, v) for q, v in enumerate(('O4', 'W5', 'R1'))], t.box(mx+bw//2-13, y1-10, 9, 6, 'K0', 'W1')))
     else: put(lambda t: t.box(mx-bw//2, by, bw, bh, bm, bd, bl, bd)); bh > 8 and put(lambda t: (t.rect(mx-5, by+2, 10, 1, bd), t.rect(mx-3, by+4, 6, 1, bd), t.rect(mx-1, by+6, 2, 1, bd)))
     put(lambda t: (t.box(mx-lw//2, ly, lw, lh, 'W4', 'W1', 'W5'), t.rect(mx-lw//2+3, ly+3, lw//2, 2, 'K1'), t.rect(mx-lw//2+3, ly+7, lw*2//3, 1, 'W1'), t.rect(mx+lw//2-8, ly+3, 5, 5, ac), lh > 11 and [t.rect(mx-lw//2+3+q*2, ly+lh-4, 1, 3, 'K1') for q in range(lw//3)]))
-    if DEV[i][3] == 'virt': q = m[:, ::-1] & (yy > 60); out.a[q] = sh.a[:, ::-1][q]
+    if ALL[i][3] == 'virt': q = m[:, ::-1] & (yy > 60); out.a[q] = sh.a[:, ::-1][q]
     sc = []
     for sx, sy in ((-1, -1), (1, -1), (-1, 1), (1, 1)): k = (xs*sx+ys*sy).argmax(); sc.append((int(xs[k]), int(ys[k])))
     for x, y in sc: out.ell(x, y, 4.6, 4.6, bd); out.ell(x, y, 3.4, 3.4, 'K0')
     # ---- the same screen with the power off
-    off = scr.copy(); lay = DEV[i][3]; glass = (scr.a >= 0) & (scr.a != c('K0')) & (scr.a != c('K1')) & (scr.a != c('W0'))
+    off = scr.copy(); lay = ALL[i][3]; glass = (scr.a >= 0) & (scr.a != c('K0')) & (scr.a != c('K1')) & (scr.a != c('W0'))
     if lay not in ('cdisc', 'cbox', 'cround', 'ctop', 'clux'):
         off.a[glass] = c('K2'); g = glass & (((xx+yy) % 34) < 5) & (yy < cy+4); off.a[g] = c('W0')
     # ---- where a crack can run: across the back, on solid plastic

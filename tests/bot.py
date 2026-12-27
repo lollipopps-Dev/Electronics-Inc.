@@ -1,5 +1,5 @@
 """Runs a shop for several days with a simple strategy (haggle once, then take the offer).
-usage: bot.py LOCATION DAYS [sheet.png]   Checks for hangs, bad state, dropped frames and save/continue."""
+usage: bot.py LOCATION DAYS [sheet.png|-] [own]   Checks for hangs, bad state, dropped frames and save/continue."""
 from play import *
 loc, days = int(sys.argv[1]), int(sys.argv[2])
 e = Emu(); I = []; snap = lambda: I.append(e.img())
@@ -8,7 +8,12 @@ clk = lambda: u32('clock_t_'); in_shop = lambda: u32('hgrad') != 0
 def waiting():
     a = [e.read(e.sym['act']+56*i, 56) for i in range(1, 6)]
     w = [(struct.unpack('<I', b[52:])[0], b[13]) for b in a if b[0] and b[4] == 4]; return min(w)[1] if w else None
-intro(e, loc); e.run(60); log = []; haggles = [0, 0]; f0, g0 = e.frame, u32('g_frame'); f, g = e.frame, g0; e.run(400); idle = 400-(u32('g_frame')-g); deals = 0
+intro(e, loc)
+if 'own' in sys.argv:                            # the endgame: a finished shop that sells only its own two models
+    d = lambda n, *q: n.ljust(11, b'\0')+bytes(q)+struct.pack('<h', 120)
+    s = patch(e.sram(), upg=bytes([3]*10), maker=b'\1', nstock=b'\0', cash=struct.pack('<i', 900), des=d(b'POCKET ONE', 1, 3, 3, 0, 1, 0, 1)+d(b'SKY BOX', 12, 9, 8, 6, 2, 3, 1))
+    e.close(); e = Emu(sram=s); boot(e); e.press('START', 20); e.press('A', 80); e.press('A', 60); e.press('A', 60); e.run(40); assert in_shop() and G(e, 'maker', 'B') == 1
+e.run(60); log = []; haggles = [0, 0]; f0, g0 = e.frame, u32('g_frame'); f, g = e.frame, g0; e.run(400); idle = 400-(u32('g_frame')-g); deals = 0
 assert G(e, 'loc', 'B') == loc and G(e, 'day', '<h') == 1
 was = [0, 0, 0]
 for d in range(1, days+1):
@@ -49,6 +54,6 @@ for d in range(1, days+1):
     n = 0
     while G(e, 'day', '<h') == d: e.press('A', 20); n += 1; assert n < 90, 'results never ended'
 sr = e.sram(); cash, day = G(e, 'cash'), G(e, 'day', '<h'); e.run(60); snap(); total, drop = e.frame-f0, (e.frame-f0)-(u32('g_frame')-g0)
-if len(sys.argv) > 3: sheet(I, sys.argv[3], 3)
+if len(sys.argv) > 3 and sys.argv[3] != '-': sheet(I, sys.argv[3], 3)
 e.close(); e2 = Emu(sram=sr); boot(e2); e2.press('START', 20); e2.press('A', 80); assert (G(e2, 'day', '<h'), G(e2, 'cash')) == (day, cash), 'save did not load'
 print(f"loc {loc}: {deals} customers, deals closed at the suggested price {haggles[1]}/{haggles[0]}, evenings (cash, earned, rep, stock) {log} | dropped {drop}/{total} frames, {idle}/400 while idling in shop | continue ok")

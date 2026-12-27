@@ -3,12 +3,19 @@
 ## [0.1.1-beta] - 2026-12-27
 
 ### Added
+- Moving: take the shop to another street for 20 days of its usual rent, once you have earned $3,000 in total
+- Selling the shop: get an offer, see the final tally, and start over with a small nest egg
+- Your own brand: buying every upgrade opens a design studio with 16 bodies, 13 shells, 11 button colors, 8 screens, three quality levels, six extras and your own names
+- Up to six models of your own to build, sell, buy back, trade and repair, with hype that fades over time
+- Four trophies, kept separately from the shop and shown on the title screen
+- SHOP tab in the terminal
 - Two new repairs: loose battery and software bugs, for nine in total
 - Repair manual with a moving picture and three steps, shown the first time each repair comes up. SELECT opens it again before a repair starts
 - Longer opening animation, which A or START skips
 - Checks that catch controls touching a screen, parts outside a shell, and bench text that does not fit
 
 ### Changed
+- Once you have your own brand, customers, orders, the market and the morning paper are all about your models
 - All 24 machines redrawn with cleaner outlines, shading, and lit controls on dark shells
 - Screws are on the back: turn the machine over to open and close it
 - Screens stay dark until the repaired machine powers on

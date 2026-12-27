@@ -47,12 +47,20 @@ It's 1998 and everyone is throwing out their old handhelds. You have a toolbox, 
 
 | | |
 |---|---|
+| **Your own brand** | Max out every upgrade, then design, build, sell, trade and repair your own handhelds and consoles |
+| **Move your shop** | Earn enough and take the business to another street, stock and upgrades included |
+| **Sell your shop** | Cash out, hang the SOLD sign, and start over with a small nest egg |
+| **Trophies** | Four to earn. They stay on the title screen, even after you start again |
 | **Machines redrawn** | All 24 have cleaner, more realistic shapes. Controls no longer touch the screen and nothing sticks out of the shell |
 | **Screws on the back** | Turn the machine over to open it, and again to close it |
 | **Two new repairs** | Reconnect a loose battery, and hunt down software bugs |
 | **Repair manual** | An illustrated guide opens the first time you meet each repair |
 | **Fairer repairs** | Dead screen is slower and lets you try again. Cracked shell moves at your own pace |
 | **Longer opening** | A new animated opening, about 14 seconds, that you can skip with any press of A or START |
+
+<div align="center">
+<img src="docs/media/studio.gif" width="49%" alt="Designing a handheld in the design studio"> <img src="docs/media/build.png" width="49%" alt="Building your own models">
+</div>
 
 <div align="center">
 <img src="docs/media/manual.png" width="32%" alt="The repair manual explaining the loose battery repair"> <img src="docs/media/battery.png" width="32%" alt="Matching battery plugs to their sockets"> <img src="docs/media/software.png" width="32%" alt="Hunting bugs in the code">
@@ -86,10 +94,38 @@ Saves from every earlier version carry over. The full list is in the [changelog]
 - **30 upgrades** in ten lines, most of them visible in the shop, from cardboard boxes to a wall of demo TVs and a neon jukebox.
 - **18 fictional handhelds and 6 home consoles** in five conditions, plus rare gold editions, on a market that moves every day.
 - **A living day.** The light through the window shifts from morning to sunset to neon night while customers browse, queue and play the arcade.
+- **An endgame.** Move, sell up, or finish the shop and launch your own brand of machines.
 - **Battery saves** every morning.
 
 <div align="center">
 <img src="docs/media/machines.png" width="100%" alt="All 24 machines in the game">
+</div>
+
+### Your own brand
+
+Buy all 30 upgrades and the shop stops dealing in other companies' machines. Whatever is on the shelves goes in one last sale, and the design studio opens.
+
+- **16 bodies**, from pocket handhelds to disc consoles, with 13 shells, 11 button colors and 8 screens
+- **Three quality levels and six extras.** Better machines cost more to build and earn more
+- **Up to six models at a time.** Name them, build up to six machines a day, and redesign one once it is off your shelves
+- **Hype.** New models sell high and slowly cool off, so keep designing
+- Customers buy, sell back, trade and bring in only the machines you made
+
+<div align="center">
+<img src="docs/media/designs.png" width="100%" alt="The 16 bodies you can design with">
+</div>
+
+### Moving and selling
+
+Both unlock in the terminal's **SHOP** tab once you have earned $3,000 in total.
+
+| | What it costs or pays | What you keep |
+|---|---|---|
+| **Move** | 20 days of the new street's usual rent, and a little reputation | Cash, stock, upgrades and designs |
+| **Sell up** | A price based on your upgrades, stock and reputation | Trophies, and 10% of your money ($300 to $1,500) to start a new shop |
+
+<div align="center">
+<img src="docs/media/office.png" width="32%" alt="The SHOP tab: move, sell up, trophies"> <img src="docs/media/trophy.png" width="32%" alt="Unlocking a trophy"> <img src="docs/media/sale.png" width="32%" alt="The final tally after selling a shop">
 </div>
 
 ### Locations
@@ -111,7 +147,7 @@ Rents are the usual price. What you pay depends on how well you negotiate, and i
 
 ## Play it
 
-1. Download [**`ElectronicsInc-v0.1.1-beta.gba`**](rom/ElectronicsInc-v0.1.1-beta.gba?raw=true) (12.9 MB).
+1. Download [**`ElectronicsInc-v0.1.1-beta.gba`**](rom/ElectronicsInc-v0.1.1-beta.gba?raw=true) (13.5 MB).
 2. In **RetroArch**, open *Online Updater → Core Downloader* and install **Nintendo - Game Boy Advance (mGBA)**.
 3. Choose *Load Content*, select the ROM, and pick the mGBA core.
 
@@ -194,9 +230,10 @@ The tests drive the ROM on the same mGBA libretro core that RetroArch uses (`sud
 
 ```sh
 python3 tests/bot.py 0 4      # play 4 days downtown, then check save and continue
-python3 tests/repairs.py      # take apart and fix all 24 machines, covering all 9 faults
+python3 tests/repairs.py      # take apart and fix every machine and design body, all 9 faults
+python3 tests/endgame.py      # max out, build a brand, move, sell the shop, start over
 python3 tests/manual.py       # the repair manual shows once, SELECT reopens it
-python3 tests/oldsave.py      # saves from the alpha still open
+python3 tests/oldsave.py      # saves from v0.0.1 and v0.1.0 still open
 python3 tests/check_art.py    # controls clear of screens, nothing outside a shell
 python3 tests/check_text.py   # bench text fits its panel
 python3 tests/audio.py        # music never drops out and loops cleanly

@@ -15,6 +15,8 @@ jobs:
           for i in 0 1 2 3; do /usr/bin/python3 tests/repairs.py $i/4 & pids="$pids $!"; done
           for p in $pids; do wait $p; done; pids=""
           for l in 0 1 2 3 4; do /usr/bin/python3 tests/bot.py $l 2 & pids="$pids $!"; done
+          /usr/bin/python3 tests/endgame.py & pids="$pids $!"
+          /usr/bin/python3 tests/bot.py 0 2 - own & pids="$pids $!"
           for p in $pids; do wait $p; done
           /usr/bin/python3 tests/check_art.py
           /usr/bin/python3 tests/check_text.py

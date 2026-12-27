@@ -57,7 +57,7 @@ int scene_title(void) {
   grad_build(hgrad_buf, 104, sky, 6); for (int i = 104; i < 162; i++) hgrad_buf[i] = sky[5];
   r_dispcnt = 0x1F40; r_bgx[1] = 6; hgrad = hgrad_buf;
   music(MUS_TITLE);
-  int has = save_exists(), sel = 0, st = 0, t = 0; const char *op[2] = {"CONTINUE", "NEW GAME"}; int dirty = 1, res = -1;
+  u32 won = save_trophies(); int has = save_exists(), sel = 0, st = 0, t = 0; const char *op[2] = {"CONTINUE", "NEW GAME"}; int dirty = 1, res = -1;
   for (int f = 0; res < 0; f++) {
     if (f <= 32) set_fade(32 - f, 0); else if (f >= L && f <= L + 12) set_fade(12 - (f - L), 0x7FFF);
     int up = f < pan ? 96 * (pan - f) / pan * (pan - f) / pan : 0; r_bgy[1] = -up; r_bgy[2] = -up * 4 / 5; r_bgy[3] = -up * 3 / 5;
@@ -72,6 +72,7 @@ int scene_title(void) {
       int d = L - 40 + i * 12 - f, drop = d > 0 ? d * d / 12 : 0; if (d == 0) { sfx(SFX_STEP); sparkle_burst(28 + i * 64, 60, 3); }
       if (drop < 90) obj(-4 + i * 64, 14 - drop + (f > L ? isin(f - L) / 100 : 0), S64, T_LOGO + i * 64, OP_LOGO, 1, 0);
     }
+    if (f > L) for (int i = 0, n = 0; i < NACH; i++) if (won >> i & 1) obj(4 + n++ * 15, 142, S16, T_FX + FX_TROPHY, OP_UI, 0, 0);
     rain_draw(26, 0, 0, 240, 156, 1); star_sky(14, 60);
     if (f > L + 24) {
       title_ready = 1;

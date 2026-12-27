@@ -87,7 +87,7 @@ static int cable(void) {
   return clampi(score, 0, 100);
 }
 // ---------------------------------------------------------------- the mat: parts, trays, screws
-static int typ;
+static int typ, art;                                    // art: which set of drawings
 static const char *pname(int p) { static const char *const n[4] = {"SHELL", "BUTTONS", "SCREEN", "BOARD"}; return p == 2 && is_console(typ) ? "DRIVE" : n[p]; }
 static struct { s16 at, to; } part[4];                 // 0 = in the machine, 256 = in its tray
 static int turn;                                        // 0 = facing up .. 128 = lying on its face
@@ -100,7 +100,7 @@ static int part_px(const u8 *s, int x, int y) {
   static const u8 w[4] = {8, 4, 8, 4}; static const u16 base[4] = {0, 64, 96, 128}; int q = (x > 63) + 2 * (y > 63); x &= 63; y &= 63;
   int t = base[q] + (y >> 3) * w[q] + (x >> 3), b = s[t * 32 + (y & 7) * 4 + ((x & 7) >> 1)]; return x & 1 ? b >> 4 : b & 15;
 }
-static const u8 *layer_src(int l) { return spr_parts + typ * PARTS_SIZE + (l == 3 && !lit ? 6 : l) * 4608; }
+static const u8 *layer_src(int l) { return spr_parts + art * PARTS_SIZE + (l == 3 && !lit ? 6 : l) * 4608; }
 static void part_mini(int p, int on) {
   if (mini[p] == on) return;
   mini[p] = on; const u8 *s = layer_src(lay_of[p]); u32 dst = OBJVRAM + (T_PARTS + lay_of[p] * 144) * 32;
@@ -122,7 +122,7 @@ static void part_draw(int layer, int p, int dx, int dy) {   // layers: 0 back, 1
 static int moving(void) { int m = 0; for (int i = 0; i < 4; i++) { int d = part[i].to - part[i].at; if (d) { m = 1; int s = 14 + 3 * G.upg[U_TOOLS]; part[i].at += clampi(d, -s, s); } } return m; }
 static int hide = -1;
 static void screws_draw(int w, int sx) {
-  for (int i = 0; i < 4; i++) if (screw[i] < 100) { const u8 *q = dev_screws + typ * 8 + i * 2; obj(120 + (q[0] - 48) * w / 256 - 4 + sx, 18 + q[1] - 4 - (screw[i] > 60 ? (screw[i] - 60) / 8 : 0), S8, T_FX + (screw[i] / 12 & 1 ? FX_SCREW1 : FX_SCREW0), OP_UI, 1, 0); }
+  for (int i = 0; i < 4; i++) if (screw[i] < 100) { const u8 *q = dev_screws + art * 8 + i * 2; obj(120 + (q[0] - 48) * w / 256 - 4 + sx, 18 + q[1] - 4 - (screw[i] > 60 ? (screw[i] - 60) / 8 : 0), S8, T_FX + (screw[i] / 12 & 1 ? FX_SCREW1 : FX_SCREW0), OP_UI, 1, 0); }
 }
 static void turned_draw(int sx) {                       // the closed machine at any angle, seen from above
   static const s8 ox[4] = {-16, 32, -16, 32}, oy[4] = {-16, -16, 32, 32}; static const u8 sz[4] = {S64, S32x64, S64x32, S32}, tl[4] = {0, 64, 96, 128}, hw[4] = {32, 16, 32, 16}, hh[4] = {32, 32, 16, 16}, front[4] = {2, 3, 1, 0};
@@ -151,7 +151,7 @@ static void turn_over(const char *s, const char *s2) {   // flip the machine; s 
 static void turn_screws(int out) {                     // hold A on each screw
   static const u8 ord[4] = {0, 1, 3, 2}; int step = 5 + 3 * G.upg[U_TOOLS], autod = G.upg[U_TOOLS] == 3; int hx = 200 * 16, hy = 100 * 16;
   for (int k = 0; k < 4; k++) {
-    int i = ord[k]; const u8 *q = dev_screws + typ * 8 + i * 2; int tx = 72 + q[0], ty = 18 + q[1], turning = 0; if (screw[i] == (out ? 100 : 0)) continue;
+    int i = ord[k]; const u8 *q = dev_screws + art * 8 + i * 2; int tx = 72 + q[0], ty = 18 + q[1], turning = 0; if (screw[i] == (out ? 100 : 0)) continue;
     if (!out) { screw[i] = 99; }
     for (;;) {
       hx += (tx * 16 - hx) / 4; hy += (ty * 16 - hy) / 4; int near = absi(hx / 16 - tx) < 4 && absi(hy / 16 - ty) < 4;
@@ -248,7 +248,7 @@ static int voltage(void) {                              // keep the needle insid
   cv_rect(16, 88, 208, 24, 0); trays(); return clampi(in * 108 / T, 0, 100);
 }
 static int crack(void) {                                // hold A to lay glue, steer along the crack, stop whenever you like
-  const u8 *q = dev_crack + typ * 4; int X0 = 72 + q[0], X1 = 72 + q[1], cy = 18 + q[2], ph = rnd(256), n = 0, err = 0, tol = 3 + lvl / 2; char b[16];
+  const u8 *q = dev_crack + art * 4; int X0 = 72 + q[0], X1 = 72 + q[1], cy = 18 + q[2], ph = rnd(256), n = 0, err = 0, tol = 3 + lvl / 2; char b[16];
   tell("The crack runs across the back...", NULL); turn_over(NULL, NULL); tell("Hold " I_A " to squeeze the glue. Steer: " I_UP I_DOWN, NULL);
   #define CRK(x) (cy + isin(((x) - X0) * 3 + ph) * 4 / 256 + isin((x) * 11) / 256)
   for (int x = X0; x < X1; x++) { cv_rect(x, CRK(x) - 1, 1, 3, C_K); cv_px(x, CRK(x), C_R); }
@@ -350,7 +350,7 @@ static void manual(int k) {
   char b[24]; cv_clear(); cv_rect(0, 0, 240, 160, C_BG); for (int i = 0; i < 240; i += 12) cv_rect(i, 0, 1, 160, C_P1);
   cv_rect(5, 7, 230, 142, C_K); cv_rect(6, 5, 113, 142, C_W); cv_rect(121, 5, 113, 142, C_W); cv_rect(117, 5, 2, 142, C_G); cv_rect(121, 5, 2, 142, C_G); cv_rect(6, 145, 113, 2, C_G); cv_rect(121, 145, 113, 2, C_G);
   cv_rect(6, 5, 111, 14, C_M); txt(12, 8, "REPAIR MANUAL", C_W); txtc(62, 25, fault_name(typ, k), C_K); cv_rect(16, 36, 92, 1, C_M);
-  cv_rect(14, 44, 100, 64, C_K); cv_rect(15, 45, 98, 62, C_P1); txtc(62, 114, dev_info[typ].name, C_K); txtc(62, 130, fmt(b, "- %d -", k * 2 + 1), C_K); txtc(178, 130, fmt(b, "- %d -", k * 2 + 2), C_K);
+  cv_rect(14, 44, 100, 64, C_K); cv_rect(15, 45, 98, 62, C_P1); txtc(62, 114, dev(typ)->name, C_K); txtc(62, 130, fmt(b, "- %d -", k * 2 + 1), C_K); txtc(178, 130, fmt(b, "- %d -", k * 2 + 2), C_K);
   txt(129, 10, "HOW TO FIX IT", C_K); cv_rect(129, 20, 96, 1, C_M);
   for (int i = 0; i < 3; i++) { int y = 27 + i * 34; cv_rect(128, y - 1, 11, 11, C_P1); txtc(134, y + 1, i == 0 ? "1" : i == 1 ? "2" : "3", C_W); txt_wrap(143, y, 86, guide[k][i], C_K, 999); }
   cv_rect(0, 149, 240, 11, C_K); txtc(120, 151, I_A " got it, let's fix this", C_Y); sfx(SFX_BUY);
@@ -361,11 +361,11 @@ static void manual(int k) {
 int scene_repair(int kind, const Item *it, const char *title) {
   static const char *const how[NFAULT] = {"Hold " I_A " to heat, let go in the green!", "Rub the sponge over the dirt! " I_A " = faster", "Seat the ribbon cable: copy the arrows!", "", "", "", "", "", "Find each bug and squash it with " I_A};
   int tut = kind < 0; if (tut) kind = 0;
-  int target = faults[kind].part; lvl = tut ? 2 : G.upg[U_BENCH]; typ = it->type; care = 100; shx = 0; hide = -1; rp_hint = 0; turn = lit = 0; char tb[64];
+  int target = faults[kind].part; lvl = tut ? 2 : G.upg[U_BENCH]; typ = it->type; art = art_id(typ); care = 100; shx = 0; hide = -1; rp_hint = 0; turn = lit = 0; char tb[64];
   memset(part, 0, sizeof part); memset(mini, 0, sizeof mini); memset(screw, 0, sizeof screw);
   video_reset(); set_fade(32, 0); mat_open(title); for (int l = 0; l < 5; l++) dma3(layer_src(l), (void *)(OBJVRAM + (T_PARTS + l * 144) * 32), 4608);
   dma3(spr_rfx, (void *)(OBJVRAM + T_SIGN * 32), RFX_NTILES * 32);
-  obj_pal(OP_DEVA, (it->flags & IF_GOLD ? pal_devgold : pal_dev) + typ * 16); obj_pal(OP_DEVB, pal_board); music(MUS_BENCH);
+  obj_pal(OP_DEVA, art_pal(it)); obj_pal(OP_DEVB, pal_board); music(MUS_BENCH);
   if (!(G.manual >> kind & 1)) { manual(kind); mat_open(title); }
   tell("", NULL); for (int i = 0; i <= 14; i++) { set_fade(32 - i * 32 / 14, 0); mat_draw(); frame(); }
   teardown(target, tut);

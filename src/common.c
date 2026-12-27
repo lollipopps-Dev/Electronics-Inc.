@@ -11,12 +11,12 @@ void portrait_draw(int x, int y, int mood, int prio) {
   obj(x, y, S64, T_PORT, OP_PORT, prio, 0); obj(x, y + 64, S64x32, T_PORT + 64, OP_PORT, prio, 0);
 }
 void device_load(int s, const Item *it) {
-  vcopy(spr_dev64 + it->type * 4096 + (it->flags & IF_BROKEN ? 2048 : 0), OBJVRAM + (s ? T_DEVB : T_DEVA) * 32, 2048);
-  obj_pal(s ? OP_DEVB : OP_DEVA, (it->flags & IF_GOLD ? pal_devgold : pal_dev) + it->type * 16);
+  vcopy(spr_dev64 + art_id(it->type) * 4096 + (it->flags & IF_BROKEN ? 2048 : 0), OBJVRAM + (s ? T_DEVB : T_DEVA) * 32, 2048);
+  obj_pal(s ? OP_DEVB : OP_DEVA, art_pal(it));
 }
 void icon_load(int s, const Item *it) {
-  vcopy(spr_dev32 + it->type * 1024 + (it->flags & IF_BROKEN ? 512 : 0), OBJVRAM + (T_ICON + s * 16) * 32, 512);
-  obj_pal(OP_WALK + s, (it->flags & IF_GOLD ? pal_devgold : pal_dev) + it->type * 16);
+  vcopy(spr_dev32 + art_id(it->type) * 1024 + (it->flags & IF_BROKEN ? 512 : 0), OBJVRAM + (T_ICON + s * 16) * 32, 512);
+  obj_pal(OP_WALK + s, art_pal(it));
 }
 void snow_draw(int n, int x0, int y0, int x1, int y1, int prio) {
   static s16 fx[24], fy[24];

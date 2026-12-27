@@ -2,7 +2,7 @@
 #include "game.h"
 #include <string.h>
 static void weather(void) { if (G.loc == L_FROST) snow_draw(22, 0, 0, 240, 108, 3); else if (G.loc == L_NEON) rain_draw(18, 0, 0, 240, 108, 3); }
-static void say(const char *who, const char *s, int face, int mood) {
+void say(const char *who, const char *s, int face, int mood) {
   cv_panel(0, 114, 240, 46, C_M); cv_rect(0, 106, 240, 8, 0); if (who) { int w = txtw(who) + 10; cv_rect(8, 109, w, 12, C_M); cv_rect(8, 109, w, 1, C_M5); txt(13, 111, who, C_W); }
   int len = strlen(s);
   for (int i = 0, t = 0;; t++) {
@@ -16,7 +16,7 @@ static void say(const char *who, const char *s, int face, int mood) {
 }
 
 static const char keys[4][11] = {"ABCDEFGHIJ", "KLMNOPQRST", "UVWXYZ-'.!", "0123456789"};
-static void name_entry(char *out, const char *title, const char *hint, int avatar) {
+void name_entry(char *out, const char *title, const char *hint, int avatar) {
   int cx = 0, cy = 0, n = strlen(out), dirty = 1; char b[4] = {0};
   if (avatar) portrait_load(G.look);
   int kx = avatar ? 88 : 47, bump = 0;
@@ -57,32 +57,35 @@ void show_post(int l) {
   static const u8 *const t[NLOC] = {post0_tiles, post1_tiles, post2_tiles, post3_tiles, post4_tiles}; static const u16 *const m[NLOC] = {post0_map, post1_map, post2_map, post3_map, post4_map}; static const u16 n[NLOC] = {POST0_NTILES, POST1_NTILES, POST2_NTILES, POST3_NTILES, POST4_NTILES};
   u16 k = r_dispcnt; video_reset(); r_dispcnt = k; load_picture(t[l], n[l], m[l]);
 }
-static int shop_x(void) { return G.loc == L_HARBOR ? 122 : 72; }
+int shop_x(void) { return G.loc == L_HARBOR ? 122 : 72; }
 void storefront_name(int dim) { int x = shop_x(); cv_rect(x + 5, 69, 86, 9, C_BG); txtc(x + 48, 70, G.shop, dim ? C_P3 : C_Y); }
 void neon_pic(int f) { for (int c = COL_N0; c <= COL_N5; c++) { int d = 4 + isin(f * 3 + c * 60) / 64; pal[c + 1] = mix(master_pal[c], 0x2000, (f + c * 77) % 200 < 4 ? 20 : clampi(d, 0, 16)); } pal_dirty = 1; }
 // ---------------------------------------------------------------- where?
+static int mv;                          // choosing a street for a move instead of a first shop
 static void loc_panel(int l) {
-  char b[48]; const LocInfo *i = &loc_info[l]; cv_clear(); cv_rect(0, 0, 240, 16, C_BG); cv_rect(0, 16, 240, 1, C_M); txtc(120, 4, "WHERE WILL YOU OPEN YOUR SHOP?", C_W);
+  char b[48]; const LocInfo *i = &loc_info[l]; cv_clear(); cv_rect(0, 0, 240, 16, C_BG); cv_rect(0, 16, 240, 1, C_M); txtc(120, 4, mv ? "WHERE TO NEXT?" : "WHERE WILL YOU OPEN YOUR SHOP?", C_W);
   cv_panel(6, 84, 228, 73, C_M); txt2(18, 92, i->name, C_W, C_M5); for (int k = 0; k < NLOC; k++) cv_rect(192 + k * 7, 90, 5, 4, k == l ? C_M : C_P3);
   txt(18, 114, "+", C_GR); txt(28, 114, i->pro, C_W); txt(18, 126, "-", C_R); txt(28, 126, i->con, C_G);
   txt(18, 141, fmt(b, "Rent $%d", i->rent), C_Y); txt(78, 141, "Crowd", C_CY); for (int k = 0; k < 3; k++) txt(108 + k * 9, 141, I_STAR, k < i->crowd ? C_CY : C_P1);
-  txtr(222, 141, I_LEFT I_RIGHT " look  " I_A " pick", C_P5);
+  if (mv) txtr(222, 141, fmt(b, "Move for $%d", move_cost(l)), move_cost(l) <= G.cash ? C_GR : C_R); else txtr(222, 141, I_LEFT I_RIGHT " look  " I_A " pick", C_P5);
 }
 #define LOCY 40
-static void pick_location(void) {
-  int l = 0; G.loc = 0; show_post(0); r_bgy[2] = LOCY; loc_panel(0); fade_in(24);
+int pick_location(int moving) {
+  int from = G.loc, l = moving && from == 0 ? 1 : 0; mv = moving; G.loc = l; show_post(l); r_bgy[2] = LOCY; loc_panel(l); fade_in(24);
   for (int f = 0;; f++) {
     neon_pic(f); if (l == L_NEON) rain_draw(16, 0, 17, 240, 84, 2); else if (l == L_FROST) snow_draw(20, 0, 17, 240, 84, 2);
     if (key_hit & (K_LEFT | K_RIGHT | K_L | K_R)) {
       int d = key_hit & (K_RIGHT | K_R) ? 1 : NLOC - 1; sfx(SFX_MOVE);
       for (int i = 0; i < 9; i++) { r_mosaic = i * 0x11; set_fade(i * 3, 0x3003); frame(); }
-      l = (l + d) % NLOC; G.loc = l; show_post(l); r_bgy[2] = LOCY; loc_panel(l);
+      do l = (l + d) % NLOC; while (moving && l == from); G.loc = l; show_post(l); r_bgy[2] = LOCY; loc_panel(l);
       for (int i = 8; i >= 0; i--) { r_mosaic = i * 0x11; set_fade(i * 3, 0x3003); frame(); }
     }
-    if (key_hit & (K_A | K_START)) { sfx(SFX_OK); char b[64]; if (ask(fmt(b, "Meet the owner in %s?", loc_info[l].name), "LET'S TALK", "KEEP LOOKING")) break; loc_panel(l); }
+    if (moving && key_hit & K_B) { sfx(SFX_BACK); G.loc = from; mv = 0; return 0; }
+    if (moving && key_hit & (K_A | K_START) && move_cost(l) > G.cash) { sfx(SFX_ERR); cv_rect(12, 138, 214, 14, C_R); txtc(120, 141, "You can't afford the move yet.", C_W); wait_frames(50); loc_panel(l); }
+    else if (key_hit & (K_A | K_START)) { sfx(SFX_OK); char b[80]; if (ask(moving ? fmt(b, "Move to %s for $%d?", loc_info[l].name, move_cost(l)) : fmt(b, "Meet the owner in %s?", loc_info[l].name), "LET'S TALK", "KEEP LOOKING")) break; loc_panel(l); }
     frame();
   }
-  G.loc = l;
+  G.loc = l; mv = 0; return 1;
 }
 // ---------------------------------------------------------------- the landlord
 static const struct { const char *name, *hello, *pitch, *yes, *no, *bye; } own[NLOC] = {
@@ -98,7 +101,7 @@ static void lease_card(int base, int p, int live, int tip) {
   cv_rect(124, 49, 102, 1, C_P3); txt(124, 53, week >= 0 ? "SAVES A WEEK" : "EXTRA A WEEK", C_P5); fmt(b, "$%d", absi(week)); txt2(225 - txtw(b) * 2, 63, b, C_W, week >= 0 ? C_GR : C_R);
   if (tip) { cv_rect(119, 88, 112, 11, C_P1); txt(124, 90, fmt(b, I_STAR " Try offering $%d", tip), C_CY); }
 }
-static void landlord(void) {
+void landlord(int moving) {
   int base = loc_info[G.loc].rent, ask_ = base * 122 / 100, lim = base * rrange(86, 98) / 100, tip = base * 95 / 100, tries = 3, p = tip; char b[96]; const char *who = own[G.loc].name;
   show_post(G.loc); for (int i = 0; i < NCOL; i++) if (i < COL_N0) pal[i + 1] = mix(pal[i + 1], 0x2402, 14);
   set_fade(32, 0); cv_clear(); portrait_load(L_OWNER + G.loc); fade_in(16);
@@ -121,10 +124,10 @@ static void landlord(void) {
   }
   G.rent = ask_; sfx(SFX_CASH); sparkle_burst(180, 70, 14); lease_card(base, ask_, 2, 0);
   if (tries) say(who, own[G.loc].yes, 1, FACE_HAPPY); else say(who, fmt(b, "That's my final word: $%d a day. Welcome aboard.", ask_), 1, FACE_NEUTRAL);
-  say(who, "Let's put it on paper. What's the shop called?", 1, FACE_HAPPY); fade_out(14);
+  say(who, moving ? "Bring your sign over. It'll look good up there." : "Let's put it on paper. What's the shop called?", 1, FACE_HAPPY); fade_out(14);
 }
 // ---------------------------------------------------------------- paper, pen, stamp
-static void contract_scene(void) {
+void contract_scene(void) {
   char b[48]; video_reset(); load_picture(contract_tiles, CONTRACT_NTILES, contract_map); set_fade(32, 0); cv_clear();
   txt2(120 - txtw("SHOP LEASE"), 15, "SHOP LEASE", C_K, C_K); cv_rect(60, 34, 120, 1, C_K);
   const char *l[5] = {"Building", "Owner", "Rent", "Shop name", "Tenant"}, *v[5] = {loc_info[G.loc].name, own[G.loc].name, "", G.shop, G.owner}; char rent[24]; v[2] = fmt(rent, "$%d per day", G.rent);
@@ -151,7 +154,7 @@ static void contract_scene(void) {
   r_bgy[0] = r_bgy[2] = 0; (void)b; fade_out(14);
 }
 // ---------------------------------------------------------------- SOLD, then the lights come on
-static void sold_scene(void) {
+void sold_scene(int moving) {
   show_post(G.loc); set_fade(32, 0); cv_clear(); int sx = shop_x() + 16; fade_in(20); char b[64];
   for (int f = 0; f < 150; f++) {
     neon_pic(f); weather(); sparkle_step(0);
@@ -170,21 +173,23 @@ static void sold_scene(void) {
     if (f == 30 || f == 52 || f == 68) sfx(SFX_SIZZLE);
     if (f == 81) { sfx(SFX_WIN); sparkle_burst(80, 40, 10); sparkle_burst(160, 40, 10); }
     if (f >= 16 && f % 2 == 0 && f < 88) { cv_panel(120 - w / 2, 22, w, 28, on ? C_M : C_P1); txt2(120 - txtw(G.shop), 28, G.shop, on ? C_W : C_P3, on ? C_M5 : C_P1); storefront_name(!on); }
-    if (f == 110) { cv_panel(10, 128, 220, 26, C_CY); txtc(120, 137, "The lights are on. You're in business!", C_W); }
+    if (f == 110) { cv_panel(10, 128, 220, 26, C_CY); txtc(120, 137, moving ? "New street, same shop. Welcome home!" : "The lights are on. You're in business!", C_W); }
     neon_pic(f); weather(); sparkle_step(0); if (f > 130 && key_hit & K_A) break; frame();
   }
   fade_out(20); cv_clear();
 }
 void scene_intro(void) {
   music(MUS_NIGHT); G.loc = L_NEON; show_post(0); set_fade(32, 0); cv_clear(); fade_in(40);
-  say(NULL, "1998. Everyone is throwing out their old handhelds.", 0, 0);
-  say(NULL, "You have a toolbox, $300 in a coffee tin, and a plan.", 0, 0);
-  fade_out(14); strcpy(G.owner, ""); video_reset();
+  say(NULL, G.sold_shops ? "The old shop is sold. But your hands are already itching." : "1998. Everyone is throwing out their old handhelds.", 0, 0);
+  char tin[80]; say(NULL, G.sold_shops ? fmt(tin, "You kept your toolbox and $%d for a fresh start.", G.cash) : "You have a toolbox, $300 in a coffee tin, and a plan.", 0, 0);
+  fade_out(14); if (!G.sold_shops) G.owner[0] = 0;
+  video_reset();
   name_entry(G.owner, "WHO ARE YOU?", "Type your name and pick a look.", 1); fade_out(14);
-  pick_location(); fade_out(14); landlord();
+  pick_location(0); fade_out(14); landlord(0);
   G.shop[0] = 0; video_reset(); cv_clear();
   name_entry(G.shop, "NAME YOUR SHOP", "It goes on the lease, and up in lights.", 0); fade_out(14);
-  contract_scene(); sold_scene();
+  contract_scene(); sold_scene(0);
+  if (G.sold_shops) return;               // you know how this works
   // a freebie: something the last tenant left behind
   Item it = {0, 2, IF_BROKEN, 0, 0}; show_post(G.loc); for (int i = 0; i < NCOL; i++) pal[i + 1] = mix(pal[i + 1], 0x1401, 16);
   set_fade(32, 0); cv_clear(); device_load(0, &it); fade_in(14); sfx(SFX_BELL);

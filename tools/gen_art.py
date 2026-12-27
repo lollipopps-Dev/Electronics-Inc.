@@ -212,7 +212,21 @@ for i in range(len(DEV)):
     scw += [v for xy in pt[7] for v in xy]; crk += list(pt[8])+[0]
     big += s4(ims[0], q)+s4(ims[1], q); ico += s4(ims[2], q)+s4(ims[3], q)
     g = {c(a): c(b) for a, b in zip(DEV[i][4], ('O2','O4','O5'))}; dg.append([g.get(z, z) for z in q])
-emit('spr_parts', prt); emit('dev_screws', bytes(scw)); emit('dev_crack', bytes(crk)); HDR.append(f'#define PARTS_SIZE {len(prt)//len(DEV)}'); emit('pal_board', palbytes([BPAL])); HDR.append(f'#define ART_NTYPES {len(DEV)}\n#define ART_NLOOKS {len(CH)}'); emit('spr_dev64', big); emit('spr_dev32', ico); emit('pal_dev', palbytes(dp)); emit('pal_devgold', palbytes(dg))
+PSIZE = len(prt)//len(DEV); roles = [c(q) for q in KIT_ROLE]; kp = b''; kr = b''
+for i in range(len(DEV), len(ALL)):                      # design kits: same layout, stand-in colours never merged
+    pt = parts(i); ims = [device(i), device(i, 64, True), device(i, 32), device(i, 32, True)]+list(pt[:4])+list(pt[5:7])
+    used = lambda: sorted(set(int(q) for im in ims for q in np.unique(im.a[im.a >= 0])))
+    while len(used()) > 15:
+        v = [q for q in used() if q not in roles]; cnt = {q: sum(int((im.a == q).sum()) for im in ims) for q in v}
+        a, b = min(((x, y) for x in v for y in v if x < y), key=lambda z: sum((s-t)**2 for s, t in zip(RGB[z[0]], RGB[z[1]]))*min(cnt[z[0]], cnt[z[1]])**.5); k, d = (a, b) if cnt[a] >= cnt[b] else (b, a)
+        for im in ims: im.a[im.a == d] = k
+    q = used(); kp += palbytes([q]); kr += bytes([255]+[roles.index(z) if z in roles else 255 for z in q]+[255]*(15-len(q)))
+    for t, z in zip(pt[:7], (q, q, q, q, BPAL, q, q)): prt += s4(t, z, 0, 0, 64, 64)+s4(t, z, 64, 0, 32, 64)+s4(t, z, 0, 64, 64, 32)+s4(t, z, 64, 64, 32, 32)
+    scw += [v for xy in pt[7] for v in xy]; crk += list(pt[8])+[0]; big += s4(ims[0], q)+s4(ims[1], q); ico += s4(ims[2], q)+s4(ims[3], q)
+ix = lambda *n: palbytes([[c(q) for q in n]])[1:1+len(n)]
+emit('pal_kit', kp); emit('kit_role', kr); emit('kit_shell', b''.join(ix(*q[1:]) for q in SHELLS)); emit('kit_btn', b''.join(ix(q[1]) for q in BUTTONS)); emit('kit_scr', b''.join(ix(*q[1:]) for q in SCREENS)); emit('kit_pad', ix('K1', 'W1', 'W0', 'W2'))
+q_ = lambda L: ', '.join(f'"{z[0]}"' for z in L); HDR.append(f'#define NKIT {len(KITS)}\n#define KIT_HAND {KIT_HAND}\n#define NSHELL {len(SHELLS)}\n#define NBTN {len(BUTTONS)}\n#define NSCR {len(SCREENS)}\n#define KIT_NAMES {q_(KITS)}\n#define SHELL_NAMES {q_(SHELLS)}\n#define BTN_NAMES {q_(BUTTONS)}\n#define SCR_NAMES {q_(SCREENS)}\n#define KIT_VALUES {", ".join(str(z[2]) for z in KITS)}')
+emit('spr_parts', prt); emit('dev_screws', bytes(scw)); emit('dev_crack', bytes(crk)); HDR.append(f'#define PARTS_SIZE {PSIZE}'); emit('pal_board', palbytes([BPAL])); HDR.append(f'#define ART_NTYPES {len(DEV)}\n#define ART_NLOOKS {len(CH)}'); emit('spr_dev64', big); emit('spr_dev32', ico); emit('pal_dev', palbytes(dp)); emit('pal_devgold', palbytes(dg))
 lg = logo(); q = spal([lg]); emit('spr_logo', b''.join(s4(lg, q, x, 0, 64, 64) for x in range(0, 256, 64))); emit('pal_logo', palbytes([q]))
 
 # UI palette is shared by the text canvas and by small effect sprites
@@ -262,6 +276,7 @@ s = Pix(16, 16); s.a[...] = -1; s.poly([(2,4),(13,4),(8,11)], 'M5'); s.outline('
 for k in range(2):
     s = Pix(8, 8); s.ell(3.5, 3.5, 3.6, 3.6, 'K0'); s.ell(3.5, 3.5, 2.6, 2.6, 'W3'); s.line(*((2, 2, 5, 5) if k else (3, 1, 3, 6)), 'K0'); s.px(2, 2, 'W5'); fx(f'SCREW{k}', s)
 s = Pix(8, 8); s.rect(3, 3, 2, 2, 'W5'); s.px(2, 3, 'P5'); s.px(5, 4, 'P5'); s.px(3, 2, 'P5'); s.px(4, 5, 'P5'); fx('SNOW', s)
+s = Pix(16, 16); s.rect(3, 1, 10, 7, 'O4'); s.rect(4, 8, 8, 1, 'O4'); s.rect(5, 9, 6, 1, 'O2'); s.rect(7, 10, 2, 2, 'O4'); s.rect(4, 12, 8, 2, 'O2'); s.rect(4, 12, 8, 1, 'O4'); s.frame(1, 2, 3, 4, 'O4'); s.frame(12, 2, 3, 4, 'O4'); s.rect(4, 2, 1, 5, 'W5'); s.rect(11, 2, 1, 6, 'O2'); s.outline('K0'); fx('TROPHY', s)
 s = Pix(32, 32); s.line(2, 29, 13, 18, 'W3', 2); s.line(2, 29, 12, 19, 'W5', 1); s.line(12, 15, 27, 0, 'B2', 5); s.line(12, 15, 27, 0, 'N1', 1); s.rect(11, 16, 4, 4, 'K0'); s.outline('K0'); fx('DRIVER', s)
 s = Pix(32, 32); s.line(1, 30, 6, 25, 'W5', 1); s.line(5, 24, 9, 20, 'O4', 2); s.line(8, 18, 24, 2, 'K2', 4); s.line(9, 18, 24, 3, 'P5', 1); s.rect(20, 5, 5, 5, 'O4'); s.outline('K0'); fx('PEN', s)
 s = Pix(64, 32); s.rbox(0, 3, 64, 28, 'R1', 'K0', 3, 'M5', 'K2'); s.frame(4, 7, 56, 20, 'W5'); g_ = Pix(64, 32)
