@@ -18,6 +18,7 @@ jobs:
           /usr/bin/python3 tests/endgame.py & pids="$pids $!"
           /usr/bin/python3 tests/counter.py & pids="$pids $!"
           /usr/bin/python3 tests/bot.py 0 2 - own & pids="$pids $!"
+          for t in stories shop saves; do /usr/bin/python3 tests/life.py $t & pids="$pids $!"; done
           for p in $pids; do wait $p; done
           /usr/bin/python3 tests/check_art.py
           /usr/bin/python3 tests/check_text.py

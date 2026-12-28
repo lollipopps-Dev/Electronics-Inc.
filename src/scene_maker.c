@@ -1,12 +1,12 @@
 // The endgame: moving to another street, selling up, trophies, and building your own brand of machines.
 #include "game.h"
 #include <string.h>
-static const char *const ach_name[NACH] = {"MAXED OUT", "MOVING DAY", "BIG SALE", "HOUSE BRAND"};
-static const char *const ach_text[NACH] = {"Buy every upgrade in the shop", "Move to a new street", "Sell a shop you built", "Sell 25 machines of your own"};
+static const char *const ach_name[NACH] = {"MAXED OUT", "MOVING DAY", "BIG SALE", "HOUSE BRAND", "GOOD NEIGHBOR", "FULL SET", "ON A ROLL"};
+static const char *const ach_text[NACH] = {"Buy every upgrade in the shop", "Move to a new street", "Sell a shop you built", "Sell 25 machines of your own", "Finish all six regulars' stories", "Own all 24 machines", "Finish 15 weekly goals"};
 // ---------------------------------------------------------------- trophies
 void trophies_draw(void) {
-  cv_panel(20, 16, 200, 128, C_Y); cv_titlebar(22, 18, 196, "TROPHIES");
-  for (int i = 0; i < NACH; i++) { int y = 38 + i * 25, on = G.ach >> i & 1; cv_rect(28, y - 2, 184, 22, C_P1); cv_rect(28, y - 2, 2, 22, on ? C_Y : C_P3); txt(36, y, I_STAR, on ? C_Y : C_P3); txt(48, y, ach_name[i], on ? C_W : C_G); txt(48, y + 10, ach_text[i], on ? C_G : C_P5); }
+  cv_panel(20, 4, 200, 152, C_Y); cv_titlebar(22, 6, 196, "TROPHIES");
+  for (int i = 0; i < NACH; i++) { int y = 21 + i * 19, on = G.ach >> i & 1; cv_rect(26, y - 1, 188, 18, C_P1); cv_rect(26, y - 1, 2, 18, on ? C_Y : C_P3); txt(36, y, I_STAR, on ? C_Y : C_P3); txt(48, y, ach_name[i], on ? C_W : C_G); txt(48, y + 9, ach_text[i], on ? C_G : C_P5); }
 }
 void trophy(int id) {                                   // drops in over whatever is on screen, then waits for a key
   if (G.ach >> id & 1) return;

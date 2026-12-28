@@ -11,6 +11,10 @@ def layout():
     f('n_sold', 2); f('n_bought', 2); f('n_traded', 2); f('n_fixed', 2); f('rent', 2); f('seen', 4)
     for n in ('t_sales', 't_buys', 't_repair', 't_arcade', 't_upg', 't_web'): f(n, 4)
     OFF.update(ach=324, des=328, maker=328+6*20, moves=329+6*20, sold_shops=330+6*20, tips=331+6*20, lease_day=332+6*20, own_sold=334+6*20)
+    o = 456; N = 18
+    for n, sz, al in (('bond', N, 1), ('met', N, 1), ('mem_type', N, 1), ('mem_kind', N, 1), ('story', 24, 2), ('goal', 18, 2), ('goal_until', 2, 2), ('goals_done', 2, 2), ('goal_weeks', 1, 1), ('staff', 1, 1), ('staff_task', 1, 1), ('staff_days', 1, 1), ('book', 24, 1), ('shown', 30, 2), ('case_on', 1, 1)):
+        o = (o+al-1)//al*al; OFF[n] = o; o += sz
+    OFF['sum'] = (o+3)//4*4
 layout()
 def G(e, n, fmt='<i'): return struct.unpack(fmt, e.read(e.sym['G']+OFF[n], struct.calcsize(fmt)))[0]
 def setG(e, n, v, fmt='<i'): e.write(e.sym['G']+OFF[n], struct.pack(fmt, v))
@@ -53,8 +57,15 @@ def intro(e, loc=0, snap=lambda: None, name=('RIGHT', 'A', 'DOWN', 'A', 'R', 'A'
     e.press('A', 30); snap(); e.press('A', 60); snap()
 def patch(sr, end=None, **raw):
     """Edits fields of a save (raw bytes per field) and signs it again.  end = where the checksum sits."""
-    end = end or OFF['ach']+4+20*6+8; s = bytearray(sr); h = 2166136261
+    end = end or OFF['sum']; s = bytearray(sr); h = 2166136261
     for k, v in raw.items(): s[OFF[k]:OFF[k]+len(v)] = v
     for b in s[:end]: h = (h ^ b)*16777619 & 0xffffffff
     s[end:end+4] = struct.pack('<I', h); return bytes(s)
+def choice(e, limit=900):
+    """wait for the ACCEPT / HAGGLE menu, reading past greetings"""
+    for t in range(limit):
+        if e.read(e.sym['hag_ready'], 1)[0]: e.run(2); return True
+        if t > 20 and struct.unpack('<I', e.read(e.sym['hgrad'], 4))[0]: return False      # back in the shop without one
+        e.run(1, *(['A'] if t % 40 == 39 else []))
+    raise AssertionError('no choice came up')
 def tp(e, x, y): e.write(e.sym['act']+16, struct.pack('<hh', x*16, y*16))     # teleport the player (tests only)

@@ -16,8 +16,8 @@ def terminal(tab):
 def item(i): return struct.unpack('<BBBBH', e.read(st+6*i, 6))
 def seat(kind, look):
     a = e.sym['act']+56; tp(e, 160, 94); b = bytearray(56); b[0] = 1; b[1] = look; b[2] = 1; b[4] = 4; b[5] = 3; b[13] = kind; e.write(a, bytes(b))
-    e.write(a+16, struct.pack('<hh', 145*16, 141*16)); e.write(a+48, struct.pack('<h', 2000)); e.run(3); e.press('A', 6); e.run(140)
-intro(e, 2); e.run(130); snap()
+    e.write(a+16, struct.pack('<hh', 145*16, 141*16)); e.write(a+48, struct.pack('<h', 2000)); e.run(3); e.press('A', 6); choice(e)
+intro(e, 2); e.run(130); snap(); e.write(e.sym['G']+OFF['book'], b'\5'*24)      # a full collection, so nobody brings old machines
 # ---- locked at first
 terminal(4); snap(); e.press('A', 60); assert not in_shop() and B('moves') == 0; e.press('B', 50); assert in_shop()
 # ---- the last upgrade
@@ -38,7 +38,7 @@ e.press('A', 20); assert item(4)[0] == 25; e.press('RIGHT', 8); e.press('RIGHT',
 # ---- customers bring and want nothing but these
 n = [G(e, k, '<H') for k in ('n_sold', 'n_traded', 'own_sold')]
 seat(0, 7); snap(); e.press('A', 6); until(in_shop); assert G(e, 'own_sold', '<H') == n[2]+1
-seat(2, 9); e.press('A', 60); snap(); e.press('A', 6); until(in_shop); assert G(e, 'n_traded', '<H') == n[1]+1
+seat(2, 9); snap(); e.press('A', 6); until(in_shop); assert G(e, 'n_traded', '<H') == n[1]+1
 seat(3, 11); snap(); e.press('A', 6); until(in_shop); j = e.read(e.sym['G']+OFF['jobs'], 8); assert j[3] == 1 and j[0] >= 24, 'repair job is not one of ours'
 seat(1, 12); snap(); e.press('A', 6); until(in_shop); assert all(item(i)[0] >= 24 for i in range(B('nstock')))
 tp(e, 270, 82); e.run(20, 'UP'); e.press('A', 40); snap(); k = G(e, 'n_fixed', '<H'); e.press('A', 20); t = [0]

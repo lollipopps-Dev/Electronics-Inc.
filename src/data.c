@@ -1,6 +1,6 @@
 #include "game.h"
 #include <string.h>
-EWRAM Save G;
+EWRAM Save G; u8 slot;
 __attribute__((section(".rodata.saveid"), used, aligned(4))) const char save_id[] = "SRAM_V113";   // tells emulators which save chip to use
 
 const DevInfo dev_info[NTYPES] = {
@@ -91,7 +91,7 @@ int stock_cap(void) { static const u8 c[4] = {6, 9, 13, MAX_STOCK}; return c[G.u
 int rent_today(void) { return G.rent * (100 + 12 * ((G.day - G.lease_day) / 7)) / 100; }
 int rep_stars(void) { return clampi(G.rep / 20, 0, 5); }
 void add_rep(int d) { G.rep = clampi(G.rep + d, 0, 100); }
-int stock_add(Item it) { if (G.nstock >= stock_cap()) return 0; G.seen |= 1u << it.type; G.stock[G.nstock++] = it; return 1; }
+int stock_add(Item it) { if (G.nstock >= stock_cap()) return 0; G.seen |= 1u << it.type; book_add(&it); G.stock[G.nstock++] = it; return 1; }
 void stock_remove(int i) { for (; i < G.nstock - 1; i++) G.stock[i] = G.stock[i + 1]; G.nstock--; }
 int job_free(void) { for (int i = 0; i < MAX_JOBS; i++) if (!G.jobs[i].active) return i; return -1; }
 // ---------------------------------------------------------------- your own brand
@@ -126,6 +126,8 @@ static int weight(int i, int q) {
 Item random_item(int q) {          // q shifts rarity and condition upward
   int tot = 0; Item it = {0}; int own = G.maker ? des_count() : 0;       // once you make your own, nobody brings anything else
   if (own) { int r = rnd(own); for (int i = 0; i < NDES; i++) if (G.des[i].used && r-- == 0) { it.type = NTYPES + i; break; } } else {
+  for (int k = 0; k < NTALE; k++) if (G.story[k].state == 1 && favor_match(k) < 0 && rnd(100) < 9) {      // word gets around: what a regular is looking for turns up
+      const Chapter *c = chapter(k); it.type = c->type; it.cond = clampi(c->cond - (int)rnd(2), 0, 4); if (c->gold) it.flags = IF_GOLD; it.fault = rnd(NFAULT); return it; }
   for (int i = 0; i < NTYPES; i++) tot += weight(i, q);
   int r = rnd(tot); for (int i = 0; i < NTYPES; i++) { r -= weight(i, q); if (r < 0) { it.type = i; break; } } }
   int c = rnd(100) + q * 4; it.cond = c < 22 ? 0 : c < 52 ? 1 : c < 80 ? 2 : c < 96 ? 3 : 4;
@@ -135,7 +137,9 @@ Item random_item(int q) {          // q shifts rarity and condition upward
 }
 static Item mk(int t, int c, int f, int p) { Item i = {t, c, f, rnd(NFAULT), p}; return i; }
 void new_game(int cash) {             // trophies and what the manual already explained survive a new shop
-  u32 ach = G.ach; u16 man = G.manual; u8 sold = G.sold_shops; memset(&G, 0, sizeof G); G.ach = ach; G.sold_shops = sold; G.manual = sold ? man : 0; G.lease_day = 1; G.cash = cash; own_refresh(); G.rep = 30; G.day = 0; G.music = 1; G.hot = G.cold = 255; G.rent = 50;
+  u32 ach = G.ach; u16 man = G.manual; u8 sold = G.sold_shops, bk[NTYPES], on = G.case_on; Item sh[NCASE]; memcpy(bk, G.book, sizeof bk); memcpy(sh, G.shown, sizeof sh); memset(&G, 0, sizeof G);
+  if (sold) { memcpy(G.book, bk, sizeof bk); memcpy(G.shown, sh, sizeof sh); G.case_on = on; }      // your collection moves with you
+  G.ach = ach; G.sold_shops = sold; G.manual = sold ? man : 0; G.lease_day = 1; G.cash = cash; own_refresh(); G.rep = 30; G.day = 0; G.music = 1; G.hot = G.cold = 255; G.rent = 50;
   for (int i = 0; i < NTYPES; i++) G.trend[i] = rrange(92, 108);
   stock_add(mk(2, 1, 0, 24)); stock_add(mk(6, 2, 0, 40)); stock_add(mk(12, 2, 0, 15)); stock_add(mk(3, 1, IF_BROKEN, 10));
 }
@@ -150,16 +154,19 @@ void new_day(void) {
   }
   G.event = G.day == 1 ? EV_NONE : G.loc == L_HARBOR && rnd(100) < 14 ? EV_RAIN : (int)rnd(100) < 50 ? EV_NONE : 1 + rnd(NEVENT - 1);
   if (!G.maker) for (int i = 0; i < NLOTS; i++) { G.lots[i] = random_item(G.rep / 20); Item *l = &G.lots[i]; l->paid = item_value(l) * (l->flags & IF_BROKEN ? rrange(60, 85) : rrange(66, 86)) / 100; }
-  add_rep(G.upg[U_LOUNGE]);
+  add_rep(G.upg[U_LOUNGE]); if (G.day >= G.goal_until) goals_roll(); if (G.staff && G.staff_days < 250) G.staff_days++;
 }
 
 // ---------------------------------------------------------------- battery save (SRAM is an 8-bit bus)
-#define MAGIC 0x32314945u
+#define MAGIC 0x33314945u
+#define MAGIC_012 0x32314945u            // v0.1.1 and v0.1.2: no regulars, goals, collection or staff
+#define SLOT_SIZE 2048                   // the first slot sits where older versions kept their only save
+_Static_assert(sizeof(Save) <= 1024 && offsetof(Save, bond) == 456, "save layout");
 #define MAGIC_BETA 0x31314945u           // v0.1.0: the same save without the endgame fields
 #define MAGIC_ALPHA 0x31304945u
 static u32 checksum(const Save *s) { const u8 *p = (const u8 *)s; u32 h = 2166136261u; for (u32 i = 0; i < offsetof(Save, sum); i++) h = (h ^ p[i]) * 16777619u; return h; }
 static EWRAM Save tmp;
-static void sram_read(Save *s) { u8 *p = (u8 *)s; for (u32 i = 0; i < sizeof *s; i++) p[i] = SRAM[i]; }
+static void sram_read(Save *s, int n) { u8 *p = (u8 *)s; for (u32 i = 0; i < sizeof *s; i++) p[i] = SRAM[n * SLOT_SIZE + i]; }
 static int import_alpha(void) {         // saves from v0.0.1 keep working
   typedef struct { u8 type, look, days, active; u16 fee; } J0;
   typedef struct { u32 magic, rng; char owner[NAME_MAX + 1], shop[NAME_MAX + 1]; u8 look, loc, music; s32 cash, earned; s16 day, rep; u8 upg[6], nstock, ad, strikes, rank;
@@ -177,14 +184,22 @@ static int import_alpha(void) {         // saves from v0.0.1 keep working
   tmp.coins = o.coins; tmp.n_sold = o.n[0]; tmp.n_bought = o.n[1]; tmp.n_traded = o.n[2]; tmp.n_fixed = o.n[3]; tmp.seen = o.seen; tmp.rent = loc_info[o.loc].rent;
   tmp.t_sales = o.t[0]; tmp.t_buys = o.t[1]; tmp.t_repair = o.t[2]; tmp.t_arcade = o.t[3]; tmp.t_upg = o.t[4]; tmp.t_served = o.served; tmp.t_lost = o.lost; tmp.lease_day = 1; return 1;
 }
-static int import_beta(void) {
-  u32 h = 2166136261u, s = 0; for (int i = 0; i < 324; i++) h = (h ^ SRAM[i]) * 16777619u; for (int i = 0; i < 4; i++) s |= (u32)SRAM[324 + i] << i * 8;
-  if (tmp.magic != MAGIC_BETA || h != s) return 0;
-  memset((u8 *)&tmp + 324, 0, sizeof tmp - 324); tmp.lease_day = 1; return 1;
+static int import_old(u32 magic, int end) {      // same layout, fewer fields: check it, clear what is new
+  u32 h = 2166136261u, s = 0; for (int i = 0; i < end; i++) h = (h ^ SRAM[i]) * 16777619u; for (int i = 0; i < 4; i++) s |= (u32)SRAM[end + i] << i * 8;
+  if (tmp.magic != magic || h != s) return 0;
+  memset((u8 *)&tmp + end, 0, sizeof tmp - end); if (magic == MAGIC_BETA) tmp.lease_day = 1; return 1;
 }
 #define TROPHY_AT 1024
 void keep_trophies(void) { u32 v[2] = {0x50525445, G.ach}; for (int i = 0; i < 8; i++) SRAM[TROPHY_AT + i] = ((u8 *)v)[i]; }
 u32 save_trophies(void) { u32 v[2]; for (int i = 0; i < 8; i++) ((u8 *)v)[i] = SRAM[TROPHY_AT + i]; return v[0] == 0x50525445 ? v[1] : 0; }
-int save_exists(void) { sram_read(&tmp); return (tmp.magic == MAGIC && tmp.sum == checksum(&tmp)) || import_beta() || import_alpha(); }
-int load_game(void) { if (!save_exists()) return 0; G = tmp; own_refresh(); return 1; }
-void save_game(void) { G.magic = MAGIC; G.rng = rnd_state(); G.sum = checksum(&G); const u8 *p = (const u8 *)&G; for (u32 i = 0; i < sizeof G; i++) SRAM[i] = p[i]; }
+static int slot_read(int n) {
+  sram_read(&tmp, n); if (tmp.magic == MAGIC && tmp.sum == checksum(&tmp)) return 1;
+  if (n || !(import_old(MAGIC_012, 456) || import_old(MAGIC_BETA, 324) || import_alpha())) return 0;
+  for (int i = 0; i < NTYPES; i++) tmp.book[i] = tmp.seen >> i & 1;       // the collection starts with what you have handled so far
+  return 1;
+}
+const Save *slot_peek(int n) { return slot_read(n) ? &tmp : NULL; }
+void slot_erase(int n) { for (int i = 0; i < 1000; i++) SRAM[n * SLOT_SIZE + i] = 0; }
+int save_exists(void) { for (int i = 0; i < NSLOT; i++) if (slot_read(i)) return i + 1; return 0; }
+int load_game(void) { if (!slot_read(slot)) return 0; G = tmp; G.ach |= save_trophies(); own_refresh(); for (int i = 0; i < G.nstock; i++) book_add(&G.stock[i]); return 1; }
+void save_game(void) { G.magic = MAGIC; G.rng = rnd_state(); G.sum = checksum(&G); const u8 *p = (const u8 *)&G; for (u32 i = 0; i < sizeof G; i++) SRAM[slot * SLOT_SIZE + i] = p[i]; }

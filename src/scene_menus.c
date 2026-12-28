@@ -1,9 +1,9 @@
 // Full-screen menus: terminal, stock room, workbench list, pause, morning news, evening results
 #include "game.h"
 #include <string.h>
-static void menu_open(void) { video_reset(); set_fade(32, 0); cv_clear(); cv_rect(0, 0, 240, 160, C_BG); for (int y = 14; y < 160; y += 4) cv_rect(0, y, 240, 1, C_K); }
-static void body(void) { cv_rect(0, 13, 240, 147, C_BG); for (int y = 16; y < 146; y += 4) cv_rect(0, y, 240, 1, C_K); cv_rect(0, 146, 240, 14, C_P1); cv_rect(0, 146, 240, 1, C_P3); }
-static void foot(const char *s) { char b[24]; cv_rect(0, 146, 240, 14, C_P1); cv_rect(0, 146, 240, 1, C_P3); txt(5, 149, fmt(b, I_COIN " %s%d", G.cash < 0 ? "-$" : "$", absi(G.cash)), C_Y); txtr(235, 149, s, C_G); }
+void menu_open(void) { video_reset(); set_fade(32, 0); cv_clear(); cv_rect(0, 0, 240, 160, C_BG); for (int y = 14; y < 160; y += 4) cv_rect(0, y, 240, 1, C_K); }
+void body(void) { cv_rect(0, 13, 240, 147, C_BG); for (int y = 16; y < 146; y += 4) cv_rect(0, y, 240, 1, C_K); cv_rect(0, 146, 240, 14, C_P1); cv_rect(0, 146, 240, 1, C_P3); }
+void foot(const char *s) { char b[24]; cv_rect(0, 146, 240, 14, C_P1); cv_rect(0, 146, 240, 1, C_P3); txt(5, 149, fmt(b, I_COIN " %s%d", G.cash < 0 ? "-$" : "$", absi(G.cash)), C_Y); txtr(235, 149, s, C_G); }
 static const char *cond_txt(const Item *i) { return i->flags & IF_BROKEN ? "BROKEN" : cond_name[i->cond]; }
 static int cond_col(const Item *i) { return i->flags & IF_BROKEN ? C_R : i->cond > 2 ? C_GR : C_G; }
 
@@ -35,14 +35,16 @@ static void build_draw(int sel) {
     txt2(232 - txtw(fmt(b, "$%d", c)) * 2, y + 8, b, C_W, c > G.cash ? C_R : C_Y);
   }
 }
+enum { D_MOVE, D_SELL, D_STAFF, D_TROPHY, ND };
 static void deed_draw(int sel) {
-  static const char *const n[3] = {"MOVE", "SELL UP", "TROPHIES"}; char b[64]; body(); int open = G.earned >= DEED_NEED; foot(I_A " choose   " I_B " exit");
-  for (int i = 0; i < 3; i++) {
-    int y = 17 + i * 43; cv_panel(8, y, 224, 40, i == sel ? C_M : C_P3); txt2(16, y + 5, n[i], C_W, i == sel ? C_M5 : C_G); int lock = i < 2 && !open;
-    if (lock) { txt(16, y + 25, fmt(b, "Earn $%d in total to unlock", DEED_NEED), C_P5); cv_bar(150, y + 9, 74, 8, G.earned, DEED_NEED, C_CY); continue; }
-    if (i == 0) { txt(16, y + 25, "New street, new rent. Keep it all.", C_G); int m = 9999; for (int l = 0; l < NLOC; l++) if (l != G.loc && move_cost(l) < m) m = move_cost(l); txtr(224, y + 9, fmt(b, "from $%d", m), m <= G.cash ? C_Y : C_R); }
-    else if (i == 1) { txt(16, y + 25, "Cash out and start a new shop.", C_G); txtr(224, y + 9, fmt(b, "+$%d", shop_price()), C_GR); }
-    else { int k = 0; for (int q = 0; q < NACH; q++) k += G.ach >> q & 1; txt(16, y + 25, "What you've achieved so far.", C_G); txtr(224, y + 9, fmt(b, "%d of %d", k, NACH), C_CY); }
+  static const char *const n[ND] = {"MOVE", "SELL UP", "STAFF", "TROPHIES"}; static const u16 need[ND] = {DEED_NEED, DEED_NEED, STAFF_NEED, 0}; char b[64]; body(); foot(I_A " choose   " I_B " exit");
+  for (int i = 0; i < ND; i++) {
+    int y = 15 + i * 33; cv_panel(8, y, 224, 31, i == sel ? C_M : C_P3); txt2(16, y + 3, n[i], C_W, i == sel ? C_M5 : C_G);
+    if (G.earned < need[i]) { txt(16, y + 20, fmt(b, "Earn $%d in total to unlock", need[i]), C_P5); cv_bar(150, y + 6, 74, 8, G.earned, need[i], C_CY); continue; }
+    if (i == D_MOVE) { txt(16, y + 20, "New street, new rent. Keep it all.", C_G); int m = 9999; for (int l = 0; l < NLOC; l++) if (l != G.loc && move_cost(l) < m) m = move_cost(l); txtr(224, y + 6, fmt(b, "from $%d", m), m <= G.cash ? C_Y : C_R); }
+    else if (i == D_SELL) { txt(16, y + 20, "Cash out and start a new shop.", C_G); txtr(224, y + 6, fmt(b, "+$%d", shop_price()), C_GR); }
+    else if (i == D_STAFF) { txt(16, y + 20, G.staff ? G.staff_task ? "Working at the bench." : "Working at the counter." : "Hire someone to help you out.", C_G); txtr(224, y + 6, G.staff ? look_name[G.staff - 1] : "HIRING", C_CY); }
+    else { int k = 0; for (int q = 0; q < NACH; q++) k += G.ach >> q & 1; txt(16, y + 20, "What you've achieved so far.", C_G); txtr(224, y + 6, fmt(b, "%d of %d", k, NACH), C_CY); }
   }
 }
 static void upg_draw(int sel) {
@@ -76,7 +78,7 @@ static void order_icons(int sel, int f) {
   else for (int i = 0; i < NLOTS; i++) if (!(G.lot_sold >> i & 1)) obj(8, 15 + i * 32 + (i == sel ? isin(f * 5) / 180 : 0), S32, T_ICON + i * 16, OP_WALK + i, 0, 0);
 }
 int scene_terminal(void) {
-  int tab = 0, sel = 0, dirty = 1; own_top = 0; menu_open(); if (G.maker) own_icons(); else for (int i = 0; i < NLOTS; i++) icon_load(i, &G.lots[i]); const u8 cnt[NTAB] = {G.maker ? NDES : NLOTS, NUPG, G.maker ? 1 : 2, 2, 3};
+  int tab = 0, sel = 0, dirty = 1; own_top = 0; menu_open(); if (G.maker) own_icons(); else for (int i = 0; i < NLOTS; i++) icon_load(i, &G.lots[i]); const u8 cnt[NTAB] = {G.maker ? NDES : NLOTS, NUPG, G.maker ? 1 : 2, 2, ND};
   for (int f = 0;; f++) {
     if (dirty) { tab_draw(tab); if (tab == T_ORDER) { if (G.maker) build_draw(sel); else order_draw(sel); } else if (tab == T_UPG) upg_draw(sel); else if (tab == T_MARKET) market_draw(sel); else if (tab == T_ADS) ads_draw(sel); else deed_draw(sel); dirty = 0; }
     if (f <= 10) set_fade(32 - f * 32 / 10, 0);
@@ -98,7 +100,8 @@ int scene_terminal(void) {
         else { int c = build_cost(t); Item it = {t, d->qual + 2, 0, rnd(NFAULT), c}; if (!stock_add(it)) err = "Your shelves are full."; else { G.cash -= c; G.t_buys += c; G.lot_sold++; sfx(SFX_BUY); sparkle_burst(24, 30 + (sel - own_top) * 32, 12); } }
       }
       else if (tab == T_SHOP) {
-        if (sel == 2) { sfx(SFX_OK); trophies_draw(); do { sparkle_step(0); frame(); } while (!(key_hit & (K_A | K_B | K_START))); sfx(SFX_BACK); }
+        if (sel == D_STAFF) { if (G.earned < STAFF_NEED) err = "Keep earning! It's not time yet."; else { sfx(SFX_OK); fade_out(8); scene_staff(); menu_open(); f = 0; if (G.maker) own_icons(); else for (int i = 0; i < NLOTS; i++) icon_load(i, &G.lots[i]); } }
+        else if (sel == D_TROPHY) { sfx(SFX_OK); trophies_draw(); do { sparkle_step(0); frame(); } while (!(key_hit & (K_A | K_B | K_START))); sfx(SFX_BACK); }
         else if (G.earned < DEED_NEED) err = "Keep earning! It's not time yet.";
         else { sfx(SFX_OK); fade_out(8); cv_clear(); return sel + 1; }
       }
@@ -112,11 +115,11 @@ int scene_terminal(void) {
 }
 // ---------------------------------------------------------------- stock room
 int scene_stock(int pick) {
-  int sel = 0, dirty = 1, pg = -1; char b[40]; menu_open(); (void)pick;
+  int sel = 0, dirty = 1, pg = -1, got = -1; char b[40]; menu_open();
   for (int f = 0;; f++) {
     if (sel >= G.nstock) sel = G.nstock ? G.nstock - 1 : 0;
     if (dirty) {
-      cv_titlebar(0, 0, 240, fmt(b, "STOCK ROOM  %d/%d", G.nstock, stock_cap())); body(); foot(G.nstock ? I_A " scrap   " I_B " exit" : I_B " exit"); int p = sel / 6; if (p != pg) { pg = p; for (int i = 0; i < 6; i++) if (p * 6 + i < G.nstock) icon_load(i, &G.stock[p * 6 + i]); }
+      cv_titlebar(0, 0, 240, fmt(b, "STOCK ROOM  %d/%d", G.nstock, stock_cap())); body(); foot(G.nstock ? pick ? I_A " put on show   " I_B " back" : I_A " scrap   " I_B " exit" : I_B " exit"); int p = sel / 6; if (p != pg) { pg = p; for (int i = 0; i < 6; i++) if (p * 6 + i < G.nstock) icon_load(i, &G.stock[p * 6 + i]); }
       for (int i = 0; i < 6; i++) { int x = 6 + i % 3 * 42, y = 18 + i / 3 * 58, k = p * 6 + i; int open = k < stock_cap(); cv_rect(x, y, 40, 54, k == sel && G.nstock ? C_M : open ? C_P3 : C_K); cv_rect(x + 1, y + 1, 38, 52, open ? C_P1 : C_BG); if (k < G.nstock) { const Item *it = &G.stock[k]; txtc(x + 20, y + 42, fmt(b, "$%d", item_value(it)), C_Y); if (it->flags & IF_BROKEN) txt(x + 30, y + 3, I_WRENCH, C_R); if (it->flags & IF_GOLD) txt(x + 3, y + 3, I_STAR, C_Y); } }
       for (int i = 0; i * 6 < stock_cap(); i++) cv_rect(60 + i * 8, 137, 5, 4, i == p ? C_M : C_P3);
       cv_panel(134, 18, 104, 124, C_CY); if (G.nstock) { const Item *it = &G.stock[sel]; device_load(0, it); txtc(186, 88, item_name(b, it), C_W); txtc(186, 97, cond_txt(it), cond_col(it)); int g = item_value(it) - it->paid; txt(142, 109, "Worth", C_G); txtr(230, 109, fmt(b, "$%d", item_value(it)), C_Y); txt(142, 119, "You paid", C_G); txtr(230, 119, fmt(b, "$%d", it->paid), C_G); txt(142, 130, g < 0 ? "Loss" : "Profit", C_W); txtr(230, 130, money(b, g), g < 0 ? C_R : C_GR); } else txtc(186, 70, "Nothing here!", C_G);
@@ -128,9 +131,10 @@ int scene_stock(int pick) {
     frame(); int o = sel, n = G.nstock;
     if (n) { if (key_rep & K_RIGHT) sel = sel % 3 == 2 ? sel + 4 : sel + 1; if (key_rep & K_LEFT) sel = sel % 3 == 0 ? sel - 4 : sel - 1; if (key_rep & K_DOWN) sel += 3; if (key_rep & K_UP) sel -= 3; if (sel < 0) sel = o; if (sel >= n) sel = o / 6 != sel / 6 && o / 6 * 6 + 6 < n ? n - 1 : (key_rep & K_RIGHT ? n - 1 : o); if (o != sel) { dirty = 1; sfx(SFX_MOVE); } }
     if (key_hit & (K_B | K_START | K_SELECT)) { sfx(SFX_BACK); break; }
-    if (n && key_hit & K_A) { Item *it = &G.stock[sel]; int v = item_value(it) * 35 / 100 + 1; char q[80], nm[24]; if (ask(fmt(q, "Scrap the %s for $%d in parts?", item_name(nm, it), v), "SCRAP IT", "KEEP IT")) { G.cash += v; G.t_sales += v; stock_remove(sel); sfx(SFX_CASH); } pg = -1; dirty = 1; }
+    if (n && key_hit & K_A && pick) { if (G.stock[sel].flags & IF_BROKEN) { sfx(SFX_ERR); cv_rect(0, 146, 240, 14, C_R); txtc(120, 149, "Fix it first. Nobody admires a broken one.", C_W); wait_frames(50); dirty = 1; } else { got = sel; break; } }
+    else if (n && key_hit & K_A) { Item *it = &G.stock[sel]; int v = item_value(it) * 35 / 100 + 1; char q[80], nm[24]; if (ask(fmt(q, "Scrap the %s for $%d in parts?", item_name(nm, it), v), "SCRAP IT", "KEEP IT")) { G.cash += v; G.t_sales += v; stock_remove(sel); sfx(SFX_CASH); } pg = -1; dirty = 1; }
   }
-  fade_out(8); cv_clear(); return -1;
+  fade_out(8); cv_clear(); return got;
 }
 // ---------------------------------------------------------------- workbench
 int scene_bench_menu(void) {
@@ -163,12 +167,12 @@ int scene_bench_menu(void) {
     Item it = {0}; Job *j = NULL; if (ids[sel] < 100) { j = &G.jobs[ids[sel]]; it.type = j->type; it.fault = j->fault; it.flags = IF_BROKEN; } else it = G.stock[ids[sel] - 100];
     int s = scene_repair(it.fault % NFAULT, &it, dev(it.type)->name); music(MUS_SHOP0 + G.loc); fixed = 1; menu_open(); cv_titlebar(0, 0, 240, "WORK DONE"); body(); foot(I_A " ok");
     if (j) {
-      int pay = s >= 45 ? j->fee * (80 + s * 35 / 100) / 100 : j->fee / 2; G.cash += pay; G.earned += pay; G.t_repair += pay; add_rep(s >= 92 ? 3 : s >= 45 ? 1 : -3); j->active = 0; G.n_fixed++;
-      portrait_load(j->look); it.flags = s >= 45 ? 0 : IF_BROKEN; device_load(0, &it); cv_panel(84, 30, 146, 100, C_M); txt(92, 36, look_name[j->look], C_M5);
-      txt_wrap(92, 48, 130, s >= 92 ? "Wow, it's better than new! Here's a little extra." : s >= 45 ? "It works again! Thank you so much." : "Hmm, it still acts up. I'll pay half.", C_W, 999); txt2(92, 106, fmt(b, "+$%d", pay), C_W, C_Y); sfx(SFX_CASH);
+      int story = j->active == 2 ? tale_of(j->look) : -1, pay = job_finish(j, s), gift = 0; const char *thx = NULL; if (story >= 0) { if (s >= 45) { thx = chapter(story)->thanks; gift = story_finish(story); } else story_failed(story); }
+      portrait_load(j->look); it.flags = s >= 45 ? 0 : IF_BROKEN; device_load(0, &it); cv_panel(84, 30, 146, 100, C_M); if (!thx) txt(92, 36, look_name[j->look], C_M5);
+      txt_wrap(92, thx ? 37 : 48, 130, thx ? thx : s >= 92 ? "Wow, it's better than new! Here's a little extra." : s >= 45 ? "It works again! Thank you so much." : "Hmm, it still acts up. I'll pay half.", C_W, 999); if (gift) txt(92, 95, "Plus a gift!", C_M5); txt2(92, 106, fmt(b, "+$%d", pay + gift), C_W, C_Y); sfx(SFX_CASH);
       for (int f = 0; f < 8 || !(key_hit & (K_A | K_B)); f++) { if (f <= 8) set_fade(32 - f * 4, 0); portrait_draw(12, 34, s >= 45 ? FACE_HAPPY : FACE_ANGRY, 0); obj(162, 63 + isin(f * 3) / 120, S64, T_DEVA, OP_DEVA, 0, 0); frame(); }
     } else {
-      Item *q = &G.stock[ids[sel] - 100]; int v0 = item_value(q); q->fault = rnd(NFAULT); if (s >= 45) { q->flags &= ~IF_BROKEN; q->cond = clampi(q->cond + (s >= 96) + (s >= 70), 0, 4); G.n_fixed++; }
+      Item *q = &G.stock[ids[sel] - 100]; int v0 = item_value(q); stock_fixed(q, s);
       device_load(0, q); cv_panel(20, 30, 200, 100, C_CY); txt(100, 40, item_name(nm, q), C_W); txt(100, 54, cond_txt(q), cond_col(q)); txt(100, 70, "Before", C_G); txtr(210, 70, fmt(b, "$%d", v0), C_G); txt(100, 81, "Worth now", C_G); txtr(210, 81, fmt(b, "$%d", item_value(q)), C_Y); txt(100, 92, "Profit so far", C_G); { int g = item_value(q) - q->paid; txtr(210, 92, money(b, g), g < 0 ? C_R : C_GR); } txt(100, 110, s >= 45 ? "Back on the shelf!" : "No luck this time.", s >= 45 ? C_GR : C_R);
       for (int f = 0; f < 8 || !(key_hit & (K_A | K_B)); f++) { if (f <= 8) set_fade(32 - f * 4, 0); if (s >= 70 && f % 30 == 5) sparkle_burst(60, 80, 5); sparkle_step(0); obj(28, 46 + isin(f * 3) / 100, S64, T_DEVA, OP_DEVA, 0, 0); frame(); }
     }
@@ -177,26 +181,26 @@ int scene_bench_menu(void) {
 }
 // ---------------------------------------------------------------- pause
 static void help_draw(void) {
-  cv_panel(8, 8, 224, 144, C_CY); txt(16, 14, "HOW TO RUN A SHOP", C_Y); txt_wrap(16, 28, 208, I_RIGHT " Stand behind the counter and press " I_A " to serve.\n" I_RIGHT " The deal card shows what you make. Green is profit, red is a loss.\n" I_RIGHT " HAGGLE starts at the suggested price " I_STAR ". Pushing too far costs hearts.\n" I_RIGHT " Buy low, fix at the workbench, sell high.\n" I_RIGHT " Upgrades and ads: the terminal by the window.\n" I_RIGHT " Rent is due nightly. Three nights in debt and it's over.", C_W, 999);
+  cv_panel(8, 8, 224, 144, C_CY); txt(16, 14, "HOW TO RUN A SHOP", C_Y); txt_wrap(16, 28, 208, I_RIGHT " Stand behind the counter and press " I_A " to serve.\n" I_RIGHT " The deal card shows what you make. Green is profit, red is a loss.\n" I_RIGHT " HAGGLE starts at the suggested price " I_STAR ". Pushing too far costs hearts.\n" I_RIGHT " Buy low, fix at the workbench, sell high.\n" I_RIGHT " Upgrades and ads: the terminal by the window.\n" I_RIGHT " R opens your notebook: goals, people, collection.\n" I_RIGHT " Rent is due nightly. Three nights in debt and it's over.", C_W, 999);
 }
 int scene_pause(void) {
   int sel = 0, dirty = 1; char b[40];
   for (;;) {
     if (dirty) {
-      const char *o[4] = {"RESUME", "HOW TO PLAY", G.music ? "MUSIC: ON" : "MUSIC: OFF", "QUIT TO TITLE"}; cv_clear(); cv_panel(6, 22, 106, 76, C_M); cv_titlebar(8, 24, 102, "PAUSED"); menu_list(12, 42, o, 4, sel, 94);
+      const char *o[5] = {"RESUME", "NOTEBOOK", "HOW TO PLAY", G.music ? "MUSIC: ON" : "MUSIC: OFF", "QUIT TO TITLE"}; cv_clear(); cv_panel(6, 22, 106, 80, C_M); cv_titlebar(8, 24, 102, "PAUSED"); menu_list(12, 39, o, 5, sel, 94);
       cv_panel(118, 22, 116, 118, C_CY); txt(126, 28, G.shop, C_Y); txt(126, 38, rank_name[G.rank], C_CY);
       static const char *const n[5] = {"Sold", "Bought", "Traded", "Fixed", "Earned"}; int v[5] = {G.n_sold, G.n_bought, G.n_traded, G.n_fixed, G.earned}; for (int i = 0; i < 5; i++) { txt(126, 54 + i * 12, n[i], C_G); txtr(226, 54 + i * 12, fmt(b, i == 4 ? "$%d" : "%d", v[i]), C_W); }
       txt(126, 118, "Rent tonight", C_G); txtr(226, 118, fmt(b, "$%d", rent_today()), C_R); cv_bar(126, 129, 100, 6, G.rep, 100, C_Y);
-      cv_panel(6, 102, 106, 38, C_P3); txt(12, 107, "Saves every", C_P5); txt(12, 117, "morning.", C_P5); txt(12, 128, VERSION, C_P5); dirty = 0;
+      cv_panel(6, 104, 106, 36, C_P3); txt(12, 107, "Saves every", C_P5); txt(12, 117, "morning.", C_P5); txt(12, 128, VERSION, C_P5); dirty = 0;
     }
     mframe();
-    if (key_rep & K_DOWN) { sel = (sel + 1) % 4; dirty = 1; sfx(SFX_MOVE); } if (key_rep & K_UP) { sel = (sel + 3) % 4; dirty = 1; sfx(SFX_MOVE); }
+    if (key_rep & K_DOWN) { sel = (sel + 1) % 5; dirty = 1; sfx(SFX_MOVE); } if (key_rep & K_UP) { sel = (sel + 4) % 5; dirty = 1; sfx(SFX_MOVE); }
     if (key_hit & (K_B | K_START)) { sfx(SFX_BACK); return 0; }
     if (key_hit & K_A) {
-      sfx(SFX_OK); dirty = 1; if (sel == 0) return 0;
-      if (sel == 1) { cv_clear(); help_draw(); do mframe(); while (!(key_hit & (K_A | K_B | K_START))); }
-      if (sel == 2) { G.music ^= 1; music_enable(G.music); }
-      if (sel == 3) { cv_clear(); if (ask("Quit? You'll restart from this morning.", "QUIT", "KEEP PLAYING")) return 1; }
+      sfx(SFX_OK); dirty = 1; if (sel == 0) return 0; if (sel == 1) return 2;
+      if (sel == 2) { cv_clear(); help_draw(); do mframe(); while (!(key_hit & (K_A | K_B | K_START))); }
+      if (sel == 3) { G.music ^= 1; music_enable(G.music); }
+      if (sel == 4) { cv_clear(); if (ask("Quit? You'll restart from this morning.", "QUIT", "KEEP PLAYING")) return 1; }
     }
   }
 }
@@ -207,21 +211,21 @@ void scene_news(void) {
   txt(92, 40, own ? "EVERYONE WANTS A" : "HOT TODAY", C_GR); txt2(92, 49, dev(G.hot)->name, C_W, C_M5); txt(92, 68, !own ? fmt(b, "Prices up %d%%. Stock up!", trend_of(G.hot) - 100) : trend_of(G.hot) >= 100 ? fmt(b, "Hype +%d%%. Build more!", trend_of(G.hot) - 100) : "The talk of the town today.", C_G);
   if (own) { txt(92, 84, "FROM THE WORKSHOP", C_CY); txt(92, 95, fmt(b, "%d models, %d sold", des_count(), G.own_sold), C_W); txt(92, 105, "Fresh designs sell best.", C_G); }
   else { txt(92, 84, "COOLING OFF", C_R); txt(92, 95, dev(G.cold)->name, C_W); txt(92, 105, fmt(b, "Down %d%%. Buy low?", 100 - G.trend[G.cold]), C_G); }
-  cv_rect(16, 119, 208, 1, C_P3); txt_wrap(20, 123, 200, G.day == 1 ? "New shop opens today! Neighbours are curious." : event_text[G.event], C_Y, 999); txtr(222, 140, I_A " open up", C_CY);
+  cv_rect(16, 119, 208, 1, C_P3); txt_wrap(20, 123, 200, G.day == 1 ? "New shop opens today! Neighbors are curious." : event_text[G.event], C_Y, 999); txtr(222, 140, I_A " open up", C_CY);
   for (int f = 0;; f++) { if (f <= 20) set_fade(32 - f * 32 / 20, 0); neon_pic(f); obj(20, 38 + isin(f * 3) / 100, S64, T_DEVA, OP_DEVA, 0, 0); if (!own) obj(190, 84, S32, T_ICON, OP_WALK, 0, 0); frame(); if (f > 15 && key_hit & (K_A | K_START)) break; }
   sfx(SFX_OK); if (G.day == 1) { cv_clear(); help_draw(); for (int f = 0; f < 20 || !(key_hit & (K_A | K_START)); f++) { neon_pic(f); frame(); } sfx(SFX_OK); }
   fade_out(16); cv_clear();
 }
 // ---------------------------------------------------------------- evening results
 int scene_results(void) {
-  char b[64]; int rent = rent_today(), lost = 0; music(MUS_NIGHT); G.cash -= rent;
-  for (int i = 0; i < MAX_JOBS; i++) if (G.jobs[i].active && --G.jobs[i].days == 0) { G.jobs[i].active = 0; lost++; add_rep(-5); }
+  char b[64]; int wage = wage_today(), rent = rent_today() + wage, lost = 0; music(MUS_NIGHT); G.cash -= rent;
+  for (int i = 0; i < MAX_JOBS; i++) if (G.jobs[i].active && --G.jobs[i].days == 0) { if (G.jobs[i].active == 2) story_failed(tale_of(G.jobs[i].look)); else add_bond(G.jobs[i].look, -3); G.jobs[i].active = 0; lost++; add_rep(-5); }
   static const u8 mail[4] = {0, 9, 22, 48}; if (G.upg[U_WEB]) { G.t_web = mail[G.upg[U_WEB]] * rrange(80, 120) / 100; G.cash += G.t_web; G.earned += G.t_web; }
   int net = G.t_sales + G.t_repair + G.t_web + G.t_arcade - G.t_buys - G.t_upg - rent; int old = G.rank; while (G.rank < 4 && G.earned >= rank_need[G.rank + 1]) G.rank++;
   if (G.cash < 0) G.strikes++; else G.strikes = 0;
   show_post(G.loc); for (int i = 0; i < NCOL; i++) if (i < COL_N0 || i > COL_N5) pal[i + 1] = mix(pal[i + 1], 0x2402, 12);
   set_fade(32, 0); cv_clear(); portrait_load(G.look); cv_panel(82, 4, 154, 152, C_CY); cv_titlebar(84, 6, 150, fmt(b, "DAY %d RESULTS", G.day)); fade_in(16);
-  const char *const n[6] = {"Sales", "Repairs", "Arcade & mail", "Stock & parts", G.moves && G.lease_day == G.day ? "Moving costs" : "Upgrades", "Rent"}; int v[6] = {G.t_sales, G.t_repair, G.t_arcade + G.t_web, -G.t_buys, -G.t_upg, -rent}; int mood = net >= 0 ? FACE_HAPPY : FACE_NEUTRAL;
+  const char *const n[6] = {"Sales", "Repairs", "Arcade & mail", "Stock & parts", G.moves && G.lease_day == G.day ? "Moving costs" : "Upgrades", wage ? "Rent & wages" : "Rent"}; int v[6] = {G.t_sales, G.t_repair, G.t_arcade + G.t_web, -G.t_buys, -G.t_upg, -rent}; int mood = net >= 0 ? FACE_HAPPY : FACE_NEUTRAL;
   #define PF(k) for (int q = 0; q < (k); q++) { portrait_draw(10, 64, mood, 0); sparkle_step(0); neon_pic(g_frame); frame(); }
   for (int i = 0; i < 6; i++) { int y = 24 + i * 11; txt(90, y, n[i], C_G); int s = 0, a = absi(v[i]); do { s += a / 14 + 1; if (s > a) s = a; cv_rect(170, y, 60, 9, C_BG); txtr(230, y, fmt(b, "%s$%d", v[i] < 0 ? "-" : v[i] ? "+" : "", s), v[i] < 0 ? C_R : v[i] ? C_GR : C_P3); if (g_frame % 3 == 0) sfx(SFX_TALK); PF(1) } while (s < a && !(key_held & K_A)); if (s < a) { cv_rect(170, y, 60, 9, C_BG); txtr(230, y, fmt(b, "%s$%d", v[i] < 0 ? "-" : "+", a), v[i] < 0 ? C_R : C_GR); } PF(4) }
   cv_rect(90, 91, 140, 1, C_P3); txt(90, 95, "TODAY", C_W); fmt(b, "%s$%d", net < 0 ? "-" : "+", absi(net)); txt2(230 - txtw(b) * 2, 93, b, C_W, net < 0 ? C_R : C_GR); sfx(net >= 0 ? SFX_CASH : SFX_SAD); if (net >= 0) sparkle_burst(200, 100, 10); PF(14)
@@ -230,10 +234,10 @@ int scene_results(void) {
   if (lost) txt(90, 144, "A repair was late! " I_STAR " down", C_R); else if (G.strikes) txt(90, 144, fmt(b, "In debt! Warning %d of 3", G.strikes), C_R); else txtr(230, 144, I_A " next day", C_P5);
   if (G.rank > old) { PF(20) sfx(SFX_WIN); cv_panel(20, 20, 200, 40, C_Y); txtc(120, 26, G.rank == 4 ? "You built an empire!" : "RANK UP!", C_Y); txt2(120 - txtw(rank_name[G.rank]), 38, rank_name[G.rank], C_W, C_M5); for (int i = 0; i < 6; i++) { sparkle_burst(rrange(30, 210), rrange(20, 70), 5); PF(8) } }
   do { PF(1) } while (!(key_hit & (K_A | K_START))); sfx(SFX_OK);
-  if (G.own_sold >= 25 && !(G.ach >> ACH_BRAND & 1)) { cv_clear(); trophy(ACH_BRAND); }
+  { int got[NACH] = {[ACH_BRAND] = G.own_sold >= 25, [ACH_FRIENDS] = stories_done() == NTALE, [ACH_BOOK] = book_count() == NTYPES, [ACH_GOALS] = G.goals_done >= 15}; for (int i = 0; i < NACH; i++) if (got[i] && !(G.ach >> i & 1)) { cv_clear(); trophy(i); } }
   if (G.strikes >= 3) {
     mood = FACE_ANGRY; music(-1); sfx(SFX_SAD); cv_clear(); cv_panel(30, 24, 180, 40, C_R); txt2(120 - txtw("LEASE ENDED"), 28, "LEASE ENDED", C_W, C_R); txtc(120, 50, fmt(b, "%s closed after %d days.", G.shop, G.day), C_G); PF(40) do { PF(1) } while (!(key_hit & (K_A | K_START)));
-    u32 ach = G.ach; memset(&G, 0, sizeof G); G.ach = ach; save_game(); SRAM[0] = 0; return 0;
+    u32 ach = G.ach; memset(&G, 0, sizeof G); G.ach = ach; save_game(); slot_erase(slot); return 0;
   }
   fade_out(20); cv_clear(); return 1;
 }

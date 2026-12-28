@@ -2,17 +2,18 @@
 #include "game.h"
 #include <string.h>
 #define DAY_FRAMES 7200              // 09:00 -> 21:00, ten frames per in-game minute
-#define NACT 6
+#define NACT 6                      // you and five customers
+#define CREW 6                      // your employee
 #define FRONT 154                    // the aisle just behind the queue
 enum { A_OFF, A_WALK, A_BROWSE, A_PLAY, A_WAIT };
 enum { AREA_DOOR, AREA_SHELF, AREA_ARCADE, AREA_QUEUE };
-typedef struct { u8 on, look, dir, anim, state, area, slot, next, np, ip, emote, emote_t, leaving, kind, angry; s16 x, y, px[7], py[7]; s16 timer; u32 since; } Actor;   // x,y in 1/16 px
-static EWRAM Actor act[NACT];
+typedef struct { u8 on, look, dir, anim, state, area, slot, next, np, ip, emote, emote_t, leaving, kind, angry, story; s16 x, y, px[7], py[7]; s16 timer; u32 since; } Actor;   // x,y in 1/16 px
+static EWRAM Actor act[NACT + 1];
 static EWRAM u32 lo[ROOM_TW * ROOM_TH], hi[ROOM_TW * ROOM_TH]; static EWRAM u16 remap[ROOM_NTILES];
 static EWRAM u8 sign_px[1024];
 static int clock_t_, spawn_t, camx, camy, toast_t, label_id, shown_cash, hud_key; static const char *toast_s; static char toast_buf[48];
-static const char *const zone_txt[] = {"", I_A " Serve customer", I_A " Terminal: order & upgrade", I_A " Browse stock", I_A " Workbench", I_A " Empty coin box", I_A " Close up for today", I_A " Take a breather", "Nobody at the counter yet"};
-enum { Z_NONE, Z_SERVE, Z_PC, Z_SHELF, Z_BENCH, Z_ARCADE, Z_DOOR, Z_LOUNGE, Z_IDLE };
+static const char *const zone_txt[] = {"", I_A " Serve customer", I_A " Terminal: order & upgrade", I_A " Browse stock", I_A " Workbench", I_A " Empty coin box", I_A " Close up for today", I_A " Take a breather", "Nobody at the counter yet", I_A " Display case"};
+enum { Z_NONE, Z_SERVE, Z_PC, Z_SHELF, Z_BENCH, Z_ARCADE, Z_DOOR, Z_LOUNGE, Z_IDLE, Z_CASE };
 
 static void toast(const char *s) { strcpy(toast_buf, s); toast_s = toast_buf; toast_t = 130; label_id = -1; }
 
@@ -22,7 +23,7 @@ static void room_build(void) {
   memcpy(lo, room_base, sizeof lo); memset(hi, 0, sizeof hi);
   for (int k = 0; k < ROOM_NPATCH; k++) {
     const u16 *p = room_patches + k * 8; int g = p[0], n = p[4] * p[5];
-    static const u8 map_u[10] = {U_SHELF, U_BENCH, U_COUNTER, U_SIGN, U_ARCADE, U_LOUNGE, U_LOUNGE, 255, U_TV, U_JUKE};
+    static const u8 map_u[11] = {U_SHELF, U_BENCH, U_COUNTER, U_SIGN, U_ARCADE, U_LOUNGE, U_LOUNGE, 255, U_TV, U_JUKE, 255};
     int L = map_u[g] == 255 ? 0 : G.upg[map_u[g]]; if (p[1] != L) continue;
     const u32 *m = room_patchmaps + p[6]; put_tiles(m, lo, p[2], p[3], p[4], p[5]);
     for (int i = 0; i < n; i++) if (m[n + i]) hi[(p[3] + i / p[4]) * ROOM_TW + p[2] + i % p[4]] = m[n + i];
@@ -73,13 +74,14 @@ static void sign_build(void) {
   vcopy(sign_px, OBJVRAM + T_SIGN * 32, 1024);
 }
 static void glow_pal(int b, u16 c) { for (int i = 0; i < 16; i++) pal[256 + b * 16 + i] = mix(0, c, clampi(i * 3, 0, 28)); pal_dirty = 1; }
-static void walk_pals(void) { for (int i = 0; i < NACT; i++) { obj_pal(OP_WALK + i, pal_walk + act[i].look * 16); act[i].anim |= 128; } }
+static void walk_pals(void) { for (int i = 0; i < NACT; i++) { obj_pal(OP_WALK + i, pal_walk + act[i].look * 16); act[i].anim |= 128; } obj_pal(15, pal_walk + (G.staff ? G.staff - 1 : 0) * 16); }
+static void case_load(void);
 static void shop_load(void) {
   video_reset(); set_fade(32, 0); room_build();
   BGCNT(1) = 1 | 1 << 2 | 28 << 8 | 1 << 14; BGCNT(2) = 2 | 1 << 2 | 26 << 8 | 1 << 14; BGCNT(3) = 3 | 1 << 2 | 30 << 8;
   r_dispcnt = 0x1F40; r_bldcnt = 0x2E00; r_bldalpha = 7 | 16 << 8;
   vcopy(spr_glow, OBJVRAM + T_GLOW * 32, 2048); glow_pal(OP_GLOWP, 0x657E); glow_pal(OP_GLOWC, 0x7F88); glow_pal(OP_GLOWY, 0x3B1F);
-  sign_build(); walk_pals(); light(1); cv_clear(); hud_key = -1; label_id = -1; music(MUS_SHOP0 + G.loc);
+  sign_build(); walk_pals(); case_load(); hag_ready = 0; light(1); cv_clear(); hud_key = -1; label_id = -1; music(MUS_SHOP0 + G.loc);
 }
 // ---------------------------------------------------------------- drawing
 static void hud(int force) {
@@ -97,21 +99,26 @@ static void label(int z) {
   if (*s) { int w = txtw(s) + 20; cv_panel(120 - w / 2, 145, w, 15, id == 100 ? C_Y : C_CY); txtc(120, 148, s, C_W); }
 }
 static void draw_actors(void) {
-  static const u8 seq[4] = {0, 1, 0, 2}; int ord[NACT], n = 0;
-  for (int i = 0; i < NACT; i++) if (act[i].on) { int j = n++; while (j && act[ord[j - 1]].y < act[i].y) { ord[j] = ord[j - 1]; j--; } ord[j] = i; }
+  static const u8 seq[4] = {0, 1, 0, 2}; int ord[NACT + 1], n = 0;
+  for (int i = 0; i <= CREW; i++) if (act[i].on) { int j = n++; while (j && act[ord[j - 1]].y < act[i].y) { ord[j] = ord[j - 1]; j--; } ord[j] = i; }
   for (int i = 0; i < n; i++) { Actor *a = &act[ord[i]]; if (a->emote_t) { a->emote_t--; } if (a->emote && (a->emote_t || a->state == A_WAIT)) obj(a->x / 16 - 8 - camx, a->y / 16 - 41 - camy + isin(g_frame * 4 + ord[i] * 40) / 160, S16, T_FX + a->emote - 1, OP_UI, 1, 0); }
   for (int i = 0; i < n; i++) {
     Actor *a = &act[ord[i]]; int k = ord[i], fr = seq[a->anim >> 3 & 3], d = a->dir == 3 ? 2 : a->dir;
     vcopy(spr_walk + a->look * 2304 + (d * 3 + fr) * 256, OBJVRAM + (T_WALK + k * 8) * 32, 256);
-    obj(a->x / 16 - 8 - camx, a->y / 16 - 31 - camy, S16x32, T_WALK + k * 8, OP_WALK + k, 2, a->dir == 3 ? OF_HFLIP : 0);
+    obj(a->x / 16 - 8 - camx, a->y / 16 - 31 - camy, S16x32, T_WALK + k * 8, k == CREW ? 15 : OP_WALK + k, 2, a->dir == 3 ? OF_HFLIP : 0);
   }
+}
+static const u8 case_pal[NCASE] = {OP_PORT, OP_DEVA, OP_DEVB, 13, 14};
+static void case_load(void) { for (int i = 0; i < NCASE; i++) if (G.case_on >> i & 1) { vcopy(spr_dev16 + art_id(G.shown[i].type) * 128, OBJVRAM + (T_ICON + i * 4) * 32, 128); obj_pal(case_pal[i], art_pal(&G.shown[i])); } }
+static void case_draw(void) {
+  for (int i = 0; i < NCASE; i++) if (G.case_on >> i & 1) { obj(212 + i * 18 - camx, 175 - camy, S16, T_ICON + i * 4, case_pal[i], 2, 0); if ((G.shown[i].cond == 4 || G.shown[i].flags & IF_GOLD) && (g_frame + i * 37) % 150 == 0) sparkle_burst(220 + i * 18 - camx, 180 - camy, 1); }
 }
 static void draw_world(void) {
   r_bgx[1] = r_bgx[2] = camx; r_bgy[1] = r_bgy[2] = camy; r_bgx[3] = camx / 2 + (G.loc == 1 ? -56 : 40); static const u8 so[NLOC] = {14, 12, 24, 20, 14}; r_bgy[3] = camy - 22 + so[G.loc] ; hgrad = &hgrad_buf[camy + 16];
   light(0); sparkle_step(1);
   int L = G.upg[U_SIGN], fl = L == 0 || (g_frame % 311 > 6 && (g_frame + 40) % 97 > 1);
   if (fl) for (int i = 0; i < 4; i++) obj(100 + i * 32 - camx, 0 - camy + 0, S32x16, T_SIGN + i * 8, OP_UI, 1, 0);
-  draw_actors();
+  draw_actors(); case_draw();
   int pul = isin(g_frame * 2) / 24;
   if (L && fl) { obj_affine(1, 300 + pul, 0); for (int i = 0; i < 3; i++) obj(88 + i * 40 - camx, 0 - camy, S64, T_GLOW, L == 2 ? OP_GLOWC : OP_GLOWP, 2, OF_BLEND | OF_AFF | 1 << 8); }
   obj(212 - camx, 18 - camy, S64, T_GLOW, OP_GLOWY, 2, OF_BLEND);
@@ -137,11 +144,17 @@ static int sellable(void) { for (int i = 0; i < G.nstock; i++) if (!(G.stock[i].
 static int can_do(int k) { return k == V_BUY ? sellable() : k == V_SELL ? G.nstock < stock_cap() && G.cash >= 20 : k == V_TRADE ? sellable() : job_free() >= 0; }
 static int pick_kind(int want) { if (want >= 0 && can_do(want)) return want; static const u8 alt[4] = {V_SELL, V_BUY, V_REPAIR, V_TRADE}; for (int i = 0; i < 4; i++) if (can_do(alt[i])) return alt[i]; return -1; }
 static void leave(Actor *a, int happy) { a->leaving = 1; if (happy >= 0) emote(a, happy ? FX_B_HAPPY : FX_B_MAD, 90); else a->emote = 0; go(a, AREA_DOOR, 0); }
+static int story_today;
 static void spawn(void) {
   static const u8 mixk[NLOC][4] = {{50, 22, 12, 16}, {42, 20, 28, 10}, {36, 24, 12, 28}, {46, 24, 18, 12}, {34, 24, 14, 28}}; int f = 0;
   for (int i = 1; i < NACT; i++) if (!act[i].on) { f = i; break; }
   if (!f) return;
-  Actor *a = &act[f]; memset(a, 0, sizeof *a); int ok; do { a->look = 4 + rnd(NLOOKS - 4); ok = 1; for (int i = 1; i < NACT; i++) if (i != f && act[i].on && act[i].look == a->look) ok = 0; } while (!ok);
+  Actor *a = &act[f]; memset(a, 0, sizeof *a); int ok; int st = -1;
+  for (int i = 1; i < NACT; i++) if (act[i].on && act[i].story) st = -2;
+  if (st == -1) { for (int k = 0, o = rnd(NTALE); k < NTALE; k++) { int r = (k + o) % NTALE, d = story_due(r); for (int i = 1; i < NACT; i++) if (i != f && act[i].on && act[i].look == tales[r].look) d = 0; if (d == 2 ? rnd(100) < 60 : d && story_today < 2 && rnd(100) < 22) { st = r; story_today += d == 1; break; } } }
+  if (st >= 0) { a->look = tales[st].look; a->story = 1; }
+  else do { a->look = 4 + rnd(NREG); int o = 4 + rnd(NREG); if (bond_level(o) > bond_level(a->look)) a->look = o; ok = 1;          // friends come more often
+    for (int i = 1; i < NACT; i++) if (i != f && act[i].on && act[i].look == a->look) ok = 0; } while (!ok);
   int r = rnd(100); a->kind = 0; while (a->kind < 3 && r >= mixk[G.loc][a->kind]) { r -= mixk[G.loc][a->kind]; a->kind++; }
   if (G.event == EV_SWAP && rnd(100) < 45) a->kind = V_TRADE;
   if (G.event == EV_POWER && rnd(100) < 30) a->kind = V_REPAIR;
@@ -156,6 +169,7 @@ static void customer(Actor *a) {
       a->anim = 0;
       if (a->area == AREA_SHELF) { a->state = A_BROWSE; a->dir = 1; a->timer = rrange(80, 200); emote(a, FX_B_DOTS, 60); }
       else if (a->area == AREA_ARCADE) { a->state = A_PLAY; a->dir = 1; a->timer = rrange(200, 420); }
+      else if (a->story) { a->state = A_WAIT; a->dir = 1; a->timer = 3600; a->since = g_frame; emote(a, FX_B_HAPPY, 1); }
       else { static const u8 e[4] = {FX_B_BUY, FX_B_SELL, FX_B_TRADE, FX_B_REPAIR}; int k = pick_kind(a->kind); if (k < 0) { leave(a, 0); return; } a->kind = k; a->state = A_WAIT; a->dir = 1; static const s16 lw[NLOC] = {-250, 0, 400, 0, 500}; a->timer = 2300 + G.upg[U_COUNTER] * 100 + G.upg[U_JUKE] * 450 + lw[G.loc] + traits[look_trait[a->look]].wait; a->since = g_frame; emote(a, e[k], 1); }
       return;
     }
@@ -164,25 +178,66 @@ static void customer(Actor *a) {
     if (dx) { a->x += clampi(dx, -sp, sp); a->dir = dx > 0 ? 2 : 3; } else { a->y += clampi(dy, -sp, sp); a->dir = dy > 0 ? 0 : 1; }
   } else if (a->state == A_WAIT) {
     if (--a->timer == 600) { emote(a, FX_B_MAD, 1); a->angry = 1; sfx(SFX_BACK); }
-    if (a->timer <= 0) { add_rep(-2); G.t_lost++; toast("A customer got tired of waiting."); leave(a, 0); }
+    if (a->timer <= 0) { add_rep(-2); add_bond(a->look, -1); if (a->story) G.story[tale_of(a->look)].next = G.day + 1; G.t_lost++; toast("A customer got tired of waiting."); leave(a, 0); }
   } else {
     if (a->state == A_PLAY && a->timer % 100 == 0) { G.coins += 1 + rnd(2) + G.upg[U_ARCADE]; sfx(SFX_COIN); sparkle_burst(a->x / 16 - camx, a->y / 16 - 28 - camy, 3); }
     if (--a->timer <= 0) { int s; for (s = 0; s < 3 && slot_taken(AREA_QUEUE, s); s++); if (s < 3) go(a, AREA_QUEUE, s); else a->timer = 60; }
   }
 }
-static int serve(void) {
-  Actor *b = NULL; for (int i = 1; i < NACT; i++) if (act[i].on && act[i].state == A_WAIT && (!b || (s32)(act[i].since - b->since) < 0)) b = &act[i];
-  if (!b) return 0;
-  int k = pick_kind(b->kind); if (k < 0) { toast("No room! Sell or scrap something."); leave(b, 0); return 0; }
-  Visitor v = {k, b->look, rrange(3, 4) + (G.loc == L_MAPLE || G.loc == L_FROST) - (G.loc == L_NEON && rnd(2)), {0}, -1, b->angry};
+static int make_visitor(Actor *b, Visitor *vp) {
+  int k = pick_kind(b->kind); if (k < 0) return 0;
+  *vp = (Visitor){k, b->look, rrange(3, 4) + (G.loc == L_MAPLE || G.loc == L_FROST) - (G.loc == L_NEON && rnd(2)), {0}, -1, b->angry};
   if (k == V_SELL) {                     // people don't bring what you could never pay for
-    int n = 0; do v.theirs = random_item(G.rep / 25 + (G.loc == L_HARBOR) + 2 * (G.loc == L_FROST)); while (item_value(&v.theirs) * 6 / 10 > G.cash && ++n < 40);
-    if (n == 40) { if (sellable()) k = V_BUY; else if (job_free() >= 0) k = V_REPAIR; v.kind = k; }
+    int n = 0; do vp->theirs = random_item(G.rep / 25 + (G.loc == L_HARBOR) + 2 * (G.loc == L_FROST)); while (item_value(&vp->theirs) * 6 / 10 > G.cash && ++n < 40);
+    if (n == 40) { if (sellable()) k = V_BUY; else if (job_free() >= 0) k = V_REPAIR; vp->kind = k; }
   }
-  if (k == V_BUY || k == V_TRADE) { int best = -1; for (int i = 0; i < G.nstock; i++) { Item *it = &G.stock[i]; if (it->flags & IF_BROKEN) continue; int s = rnd(100) + it->cond * 8 + (look_trait[b->look] == TR_COLLECT && (is_console(it->type) || it->flags & IF_GOLD) ? 50 : 0) + (it->type == G.hot ? 60 : 0) - (it->type == G.cold ? 40 : 0); if (s > best) { best = s; v.mine = i; } } }
-  if (k == V_REPAIR || k == V_TRADE) { do v.theirs = random_item(G.rep / 25 + (G.loc == L_HARBOR) + 2 * (G.loc == L_FROST)); while (k == V_TRADE && ((!G.maker && v.theirs.type == G.stock[v.mine].type) || v.theirs.flags & IF_BROKEN)); }
-  if (k == V_REPAIR) { v.theirs.flags = IF_BROKEN; if (v.theirs.cond > 3) v.theirs.cond = 3; }
+  if (k == V_SELL && G.maker && book_count() < NTYPES && rnd(100) < 15) {       // now and then somebody still brings an old machine your collection is missing
+    int t = rnd(NTYPES); while (G.book[t]) t = (t + 1) % NTYPES; Item o = {t, 1 + rnd(3), 0, rnd(NFAULT), 0}; if (item_value(&o) * 6 / 10 <= G.cash) vp->theirs = o;
+  }
+  if (k == V_BUY || k == V_TRADE) { int best = -999; for (int i = 0; i < G.nstock; i++) { Item *it = &G.stock[i]; if (it->flags & IF_BROKEN) continue; int s = rnd(100) + it->cond * 8 + (look_trait[b->look] == TR_COLLECT && (is_console(it->type) || it->flags & IF_GOLD) ? 50 : 0) + (it->type == G.hot ? 60 : 0) - (it->type == G.cold ? 40 : 0); if (s > best) { best = s; vp->mine = i; } } }
+  if (k == V_REPAIR || k == V_TRADE) { do vp->theirs = random_item(G.rep / 25 + (G.loc == L_HARBOR) + 2 * (G.loc == L_FROST)); while (k == V_TRADE && ((!G.maker && vp->theirs.type == G.stock[vp->mine].type) || vp->theirs.flags & IF_BROKEN)); }
+  if (k == V_REPAIR) { vp->theirs.flags = IF_BROKEN; if (vp->theirs.cond > 3) vp->theirs.cond = 3; }
+  return 1;
+}
+static Actor *next_guest(int crew) { Actor *b = NULL; for (int i = 1; i < NACT; i++) if (act[i].on && act[i].state == A_WAIT && !(crew && act[i].story) && (!b || (s32)(act[i].since - b->since) < 0)) b = &act[i]; return b; }
+static int serve(void) {
+  Actor *b = next_guest(0); if (!b) return 0;
+  if (b->story) { frame_hook = NULL; fade_out(10); scene_story(b->look); shop_load(); leave(b, 1); return 1; }
+  Visitor v; if (!make_visitor(b, &v)) { toast("No room! Sell or scrap something."); leave(b, 0); return 0; }
   frame_hook = NULL; fade_out(10); int d = scene_haggle(&v); shop_load(); leave(b, d ? 1 : -1); return 1;
+}
+// ---------------------------------------------------------------- your employee
+static int crew_t;
+static void crew_place(void) {
+  Actor *c = &act[CREW]; memset(c, 0, sizeof *c); crew_t = 0; if (!G.staff) return;
+  int bench = G.staff_task == TASK_BENCH; c->on = 1; c->look = G.staff - 1; c->x = (bench ? 290 : 122) * 16; c->y = (bench ? 82 : 95) * 16; c->dir = bench; c->state = A_BROWSE; c->anim = 128;
+}
+static void crew_done(const char *what, const char *name, int v) { char b[48]; toast(fmt(b, what, look_name[G.staff - 1], name, v)); emote(&act[CREW], FX_B_HAPPY, 70); crew_t = 0; }
+static void crew_step(int z) {
+  static const u16 tc[4] = {900, 700, 520, 400}, tb[4] = {2600, 2100, 1600, 1200}; char nm[24];
+  if (!G.staff) return;
+  int sk = staff_skill(G.staff_task), spare = G.cash - rent_today() - wage_today(); Actor *c = &act[CREW]; if (c->emote_t == 1) c->emote = 0;
+  if (G.staff_task == TASK_COUNTER) {
+    Actor *b = next_guest(1); if (!b || z == Z_SERVE) { crew_t = 0; return; }        // you are at the counter: they step back
+    if (++crew_t == 60) emote(c, FX_B_DOTS, 90); if (crew_t < tc[sk - 1]) return;
+    Visitor v; if (!make_visitor(b, &v)) { leave(b, 0); crew_t = 0; return; }
+    Item *my = v.mine >= 0 ? &G.stock[v.mine] : NULL; int p, ok = 1, k = v.kind;
+    if (k == V_BUY) { p = item_value(my) * (84 + sk * 4 + rnd(8)) / 100; ok = sale_net(p) >= my->paid; item_name(nm, my); }
+    else if (k == V_SELL) { p = item_value(&v.theirs) * (78 - sk * 5 - rnd(8)) / 100; if (p < 1) p = 1; ok = p <= spare; item_name(nm, &v.theirs); }
+    else if (k == V_TRADE) { int a = item_value(my), d = item_value(&v.theirs); p = a - d + (a + d) / 2 * (4 + sk * 3) / 100; ok = p >= 0 || -p <= spare; item_name(nm, &v.theirs); }
+    else { p = fee_usual(v.theirs.type) * (90 + sk * 5) / 100; item_name(nm, &v.theirs); }
+    if (!ok) { crew_t = 0; emote(c, FX_B_DOTS, 60); leave(b, -1); return; }
+    deal_close(&v, p); add_bond(b->look, 1); add_rep(rnd(2)); leave(b, 1); static const char *const t[4] = {"%s sold a %s: +$%d", "%s bought a %s: $%d", "%s traded for a %s", "%s took in a %s to fix"}; crew_done(t[k], nm, p); if (k == V_BUY) sfx(SFX_CASH);
+  } else {
+    Job *j = NULL; Item *it = NULL; for (int i = 0; i < MAX_JOBS; i++) if (G.jobs[i].active == 1 && (!j || G.jobs[i].days < j->days)) j = &G.jobs[i];
+    if (!j) for (int i = 0; i < G.nstock && !it; i++) if (G.stock[i].flags & IF_BROKEN && parts_cost(G.stock[i].type) <= spare) it = &G.stock[i];
+    if (!j && !it) { crew_t = 0; return; }
+    c->anim = 128 | (g_frame / 10 % 2 * 8); if (++crew_t % 500 == 60) emote(c, FX_B_DOTS, 90); if (crew_t % 90 == 0) sparkle_burst(284 - camx, 60 - camy, 3); if (crew_t < tb[sk - 1]) return;
+    int s = 48 + sk * 9 + rnd(6);                                                   // solid work, but the perfect ones are yours
+    if (j) { const char *n = dev(j->type)->name; int pay = job_finish(j, s); crew_done("%s fixed a %s: +$%d", n, pay); }
+    else { int pc = parts_cost(it->type); G.cash -= pc; G.t_buys += pc; it->paid += pc; stock_fixed(it, s); crew_done("%s fixed our %s", dev(it->type)->name, 0); }
+    sfx(SFX_COIN);
+  }
 }
 // ---------------------------------------------------------------- player
 static int solid(int x, int y) {
@@ -190,6 +245,7 @@ static int solid(int x, int y) {
   if (x > 98 && x < 222 && y > 98 && y < 132) return 1;
   if (x > 226 && y > 136 && y < 164) return 1;
   if (x < 92 && y > 142 && y < 172) return 1;
+  if (x > 200 && y > 174) return 1;
   if (G.upg[U_JUKE] && x < 44 && y > 142) return 1;
   return 0;
 }
@@ -198,6 +254,7 @@ static int zone(void) {
   if (y > 86 && y < 100 && x > 100 && x < 220) return w ? Z_SERVE : p->dir == 0 ? Z_IDLE : Z_NONE;
   if (y < 88 && p->dir == 0 && w && x > 104 && x < 216) return Z_SERVE;
   if (y < 88) { if (x < 104) return Z_SHELF; if (x > 108 && x < 156) return Z_PC; if (x > 222) return Z_BENCH; }
+  if (x > 204 && y > 164 && y < 180 && p->dir == 0) return Z_CASE;
   if (x > 228 && y >= 164 && y < 180 && G.upg[U_ARCADE] && G.coins) return Z_ARCADE;
   if (x < 92 && y >= 170 && y < 184 && G.upg[U_LOUNGE]) return Z_LOUNGE;
   if (x > 138 && x < 182 && y > 188) return Z_DOOR;
@@ -218,13 +275,16 @@ static void bg_still(void) { draw_world(); }
 static void bank_coins(void) { if (G.coins) { G.cash += G.coins; G.earned += G.coins; G.t_arcade += G.coins; G.coins = 0; } }
 int scene_shop(void) {
   if (maxed() && !G.maker) scene_maxed();
-  memset(act, 0, sizeof act); act[0].on = 1; act[0].look = G.look; act[0].x = 160 * 16; act[0].y = 94 * 16; clock_t_ = 0; spawn_t = 100; toast_t = 0; shown_cash = G.cash; camera(1);
+  memset(act, 0, sizeof act); act[0].on = 1; act[0].look = G.look; act[0].x = 160 * 16; act[0].y = 94 * 16; clock_t_ = 0; spawn_t = 100; toast_t = 0; story_today = 0; goal_note[0] = 0; crew_place(); shown_cash = G.cash; camera(1);
   shop_load(); hud(1); draw_world(); fade_in(20); int ending = 0;
   if (G.earned >= DEED_NEED && !(G.tips & 1)) { G.tips |= 1; toast("New in the terminal: the SHOP tab!"); }
   if (G.day == 1) toast("Serve guests from behind the counter!");
+  else if (!(G.tips & 2)) { G.tips |= 2; toast("New: press R for your notebook!"); }
+  else if (G.day + 7 == G.goal_until) toast("A new week, new goals! Press R.");
+  else if (!G.staff && G.earned >= STAFF_NEED && !(G.tips & 4)) { G.tips |= 4; toast("You can hire help now: SHOP tab!"); }
   for (;;) {
     player(); camera(0); for (int i = 1; i < NACT; i++) if (act[i].on) customer(&act[i]);
-    int z = zone();
+    int z = zone(); if (!ending) crew_step(z); if (goal_note[0] && toast_t < 40) { toast(goal_note); goal_note[0] = 0; sfx(SFX_WIN); sparkle_burst(120, 140, 14); }
     if (!ending) {
       if (clock_t_ < DAY_FRAMES) clock_t_++;
       if (--spawn_t <= 0 && clock_t_ < DAY_FRAMES - 700) {
@@ -241,18 +301,20 @@ int scene_shop(void) {
       if (z == Z_SERVE) { if (serve()) { hud(1); draw_world(); camera(0); fade_in(12); } }
       else if (z == Z_PC || z == Z_SHELF || (z == Z_BENCH)) {
         sfx(SFX_OK); frame_hook = NULL; fade_out(8); cv_clear(); int up = 0; for (int i = 0; i < NUPG; i++) up += G.upg[i];
-        if (z == Z_PC) { int r = scene_terminal(); if (r == 1 && scene_move()) { bank_coins(); return 1; } if (r == 2 && scene_sell()) return 2; if (maxed() && !G.maker) { scene_maxed(); up = 0; for (int i = 0; i < NUPG; i++) up += G.upg[i]; } } else if (z == Z_SHELF) scene_stock(0); else if (scene_bench_menu()) clock_t_ = clampi(clock_t_ + 160, 0, DAY_FRAMES - 1);
+        int was = G.staff * 2 + G.staff_task; if (z == Z_PC) { int r = scene_terminal(); if (r == 1 && scene_move()) { bank_coins(); return 1; } if (r == 2 && scene_sell()) return 2; if (maxed() && !G.maker) { scene_maxed(); up = 0; for (int i = 0; i < NUPG; i++) up += G.upg[i]; } } else if (z == Z_SHELF) scene_stock(0); else if (scene_bench_menu()) clock_t_ = clampi(clock_t_ + 160, 0, DAY_FRAMES - 1);
         for (int i = 0; i < NUPG; i++) up -= G.upg[i];
-        shop_load(); hud(1); draw_world(); fade_in(10); if (up) { toast("Upgrade installed. Looking good!"); sfx(SFX_WIN); for (int i = 0; i < 4; i++) sparkle_burst(rrange(30, 210), rrange(30, 130), 6); }
+        if (was != G.staff * 2 + G.staff_task) crew_place(); shop_load(); hud(1); draw_world(); fade_in(10); if (up) { toast("Upgrade installed. Looking good!"); sfx(SFX_WIN); for (int i = 0; i < 4; i++) sparkle_burst(rrange(30, 210), rrange(30, 130), 6); }
       }
+      else if (z == Z_CASE) { sfx(SFX_OK); frame_hook = NULL; fade_out(8); scene_case(); shop_load(); hud(1); draw_world(); fade_in(10); }
       else if (z == Z_ARCADE) { char b[40]; G.cash += G.coins; G.earned += G.coins; G.t_arcade += G.coins; toast(fmt(b, "Coin box: +$%d", G.coins)); G.coins = 0; sfx(SFX_CASH); sparkle_burst(act[0].x / 16 - camx, act[0].y / 16 - 40 - camy, 10); }
       else if (z == Z_LOUNGE) { static const char *const s[3] = {"Comfy. Customers love it.", "The bear is not for sale.", "One more try on the claw..."}; toast(s[G.upg[U_LOUNGE] - 1]); }
       else if (z == Z_DOOR) { sfx(SFX_OK); if (ask("Flip the sign to CLOSED and end the day?", "CLOSE UP", "STAY OPEN")) { ending = 150; toast("Closed for today."); for (int i = 1; i < NACT; i++) if (act[i].on && !act[i].leaving) leave(&act[i], -1); } cv_clear(); hud(1); label_id = -1; }
       frame_hook = NULL;
     }
     if (key_hit & K_SELECT) { sfx(SFX_OK); fade_out(8); cv_clear(); scene_stock(0); shop_load(); hud(1); draw_world(); fade_in(10); }
+    if (key_hit & (K_L | K_R)) { nb: sfx(SFX_OK); frame_hook = NULL; fade_out(8); cv_clear(); scene_notebook(); shop_load(); hud(1); draw_world(); fade_in(10); }
     if (key_hit & K_START) {
-      sfx(SFX_OK); frame_hook = bg_still; r_bldcnt = 0x2EFE; r_bldy = 8; int q = scene_pause(); r_bldcnt = 0x2E00; r_bldy = 0; frame_hook = NULL; walk_pals(); cv_clear(); hud(1); label_id = -1; if (q) { fade_out(16); return 0; }
+      sfx(SFX_OK); frame_hook = bg_still; r_bldcnt = 0x2EFE; r_bldy = 8; int q = scene_pause(); r_bldcnt = 0x2E00; r_bldy = 0; frame_hook = NULL; walk_pals(); cv_clear(); hud(1); label_id = -1; if (q == 2) goto nb; if (q) { fade_out(16); return 0; }
     }
   }
   bank_coins();

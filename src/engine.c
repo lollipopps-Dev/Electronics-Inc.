@@ -214,7 +214,7 @@ char *fmt(char *b, const char *f, ...) {
   for (; *f; f++) {
     if (*f != '%') { *o++ = *f; continue; }
     f++;
-    if (*f == 's') { const char *s = va_arg(a, const char *); while (*s) *o++ = *s++; }
+    if (*f == 's') { const char *s = va_arg(a, const char *); if (o - b > 1 && o[-1] == ' ' && (o[-2] == 'a' || o[-2] == 'A') && (o - b == 2 || o[-3] == ' ') && (*s == 'A' || *s == 'E' || *s == 'I' || *s == 'O')) { o[-1] = 'n'; *o++ = ' '; } while (*s) *o++ = *s++; }
     else if (*f == 'c') *o++ = va_arg(a, int);
     else if (*f == 'd' || *f == '2') {
       int v = va_arg(a, int); char t[12]; int n = 0; if (v < 0) { *o++ = '-'; v = -v; }

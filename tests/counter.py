@@ -10,14 +10,13 @@ def reset(cash):
 def seat(kind, look):
     for i in range(2, 6): e.write(act+56*i, b'\0')
     tp(e, 160, 94); b = bytearray(56); b[0] = 1; b[1] = look; b[2] = 1; b[4] = 4; b[5] = 3; b[13] = kind; e.write(act+56, bytes(b))
-    e.write(act+56+16, struct.pack('<hh', 145*16, 141*16)); e.write(act+56+48, struct.pack('<h', 2000)); e.run(3); e.press('A', 6); e.run(230)
-    if kind == 2: e.press('A', 60)
+    e.write(act+56+16, struct.pack('<hh', 145*16, 141*16)); e.write(act+56+48, struct.pack('<h', 2000)); e.run(3); e.press('A', 6); choice(e)
 def out():
     for i in range(60):
         if in_shop(): e.run(30); return
         e.press('A', 20)
     raise AssertionError('the haggle never ends')
-intro(e, 0); e.run(130)
+intro(e, 0); e.run(130); setG(e, 'goal_until', 0, '<h')      # no goal bonuses in between
 # ---- the suggested price is a price they accept
 for i in range(16):
     kind = i % 4; reset(5000); seat(kind, 4+i); n = cnt(); snap() if i < 4 else None; e.press('DOWN', 4); e.press('A', 10); tip = s32('tip'); c = G(e, 'cash'); e.press('A', 60); snap() if i < 4 else None

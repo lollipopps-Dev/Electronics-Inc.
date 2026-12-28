@@ -7,7 +7,7 @@ u32 = lambda n: struct.unpack('<I', e.read(e.sym[n], 4))[0]
 clk = lambda: u32('clock_t_'); in_shop = lambda: u32('hgrad') != 0
 def waiting():
     a = [e.read(e.sym['act']+56*i, 56) for i in range(1, 6)]
-    w = [(struct.unpack('<I', b[52:])[0], b[13]) for b in a if b[0] and b[4] == 4]; return min(w)[1] if w else None
+    w = [(struct.unpack('<I', b[52:])[0], 9 if b[15] else b[13]) for b in a if b[0] and b[4] == 4]; return min(w)[1] if w else None
 intro(e, loc)
 if 'own' in sys.argv:                            # the endgame: a finished shop that sells only its own two models
     d = lambda n, *q: n.ljust(11, b'\0')+bytes(q)+struct.pack('<h', 120)
@@ -15,7 +15,7 @@ if 'own' in sys.argv:                            # the endgame: a finished shop 
     e.close(); e = Emu(sram=s); boot(e); e.press('START', 20); e.press('A', 80); e.press('A', 60); e.press('A', 60); e.run(40); assert in_shop() and G(e, 'maker', 'B') == 1
 e.run(60); log = []; haggles = [0, 0]; f0, g0 = e.frame, u32('g_frame'); f, g = e.frame, g0; e.run(400); idle = 400-(u32('g_frame')-g); deals = 0
 assert G(e, 'loc', 'B') == loc and G(e, 'day', '<h') == 1
-was = [0, 0, 0]; T = [('t_sales', 1), ('t_repair', 1), ('t_arcade', 1), ('t_web', 1), ('t_buys', -1), ('t_upg', -1)]
+was = [0, 0, 0]; favors = 0; T = [('t_sales', 1), ('t_repair', 1), ('t_arcade', 1), ('t_web', 1), ('t_buys', -1), ('t_upg', -1)]
 for d in range(1, days+1):
     morning = G(e, 'cash'); aside = 0
     if d > 1:                                    # morning: buy the two best lots, then an upgrade if rich
@@ -41,11 +41,12 @@ for d in range(1, days+1):
         if k is None: e.run(20); continue
         e.press('A', 6); e.run(20)
         if in_shop(): continue
-        e.run(110)
-        if k == 2: e.press('A', 70)
-        if k == 3: e.press('DOWN', 4); e.press('DOWN', 4)              # no repair jobs for this bot
+        if not choice(e): e.run(16); continue
+        if k == 9: favors += 1
+        if k == 9: pass                                                       # a regular's favor: say yes
+        elif k == 3: e.press('DOWN', 4); e.press('DOWN', 4)              # no repair jobs for this bot
         else: e.press('DOWN', 4); e.press('A', 8); e.press('A', 60)          # say the suggested price
-        if k != 3: sold = [G(e, q, '<H') for q in ('n_sold', 'n_bought', 'n_traded')]; haggles[0] += 1; haggles[1] += sold != was; was = sold
+        if k < 3: sold = [G(e, q, '<H') for q in ('n_sold', 'n_bought', 'n_traded')]; haggles[0] += 1; haggles[1] += sold != was; was = sold
         n = 0
         while not in_shop(): e.press('A', 20); n += 1; assert n < 60, 'haggle never ended'
         was = [G(e, q, '<H') for q in ('n_sold', 'n_bought', 'n_traded')]; deals += 1; e.run(16)
@@ -58,4 +59,4 @@ for d in range(1, days+1):
 sr = e.sram(); cash, day = G(e, 'cash'), G(e, 'day', '<h'); e.run(60); snap(); total, drop = e.frame-f0, (e.frame-f0)-(u32('g_frame')-g0)
 if len(sys.argv) > 3 and sys.argv[3] != '-': sheet(I, sys.argv[3], 3)
 e.close(); e2 = Emu(sram=sr); boot(e2); e2.press('START', 20); e2.press('A', 80); assert (G(e2, 'day', '<h'), G(e2, 'cash')) == (day, cash), 'save did not load'
-print(f"loc {loc}: {deals} customers, deals closed at the suggested price {haggles[1]}/{haggles[0]}, evenings (cash, earned, rep, stock) {log} | dropped {drop}/{total} frames, {idle}/400 while idling in shop | continue ok")
+print(f"loc {loc}: {deals} customers, {favors} favors, deals closed at the suggested price {haggles[1]}/{haggles[0]}, evenings (cash, earned, rep, stock) {log} | dropped {drop}/{total} frames, {idle}/400 while idling in shop | continue ok")

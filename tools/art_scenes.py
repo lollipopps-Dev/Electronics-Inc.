@@ -255,6 +255,15 @@ def g_juke(s, L, r):
     [s.rect(x+6+q*4, b-8, 3, 6, ('O4','R1','O4','R1','O4')[q] if L == 2 else ('N1','N0','N2','N3','N1')[q]) for q in range(4)]
     if L == 3: s.rect(x+1, b-18, 1, 16, 'N1'); s.rect(x+26, b-18, 1, 16, 'N1')
 
+def g_case(s, L, r):
+    """glass display case, 5 places of 18 px, floor line y 200"""
+    x, y, w = 208, 172, 96
+    s.rect(x, y+1, w, 27, 'K0'); s.rect(x+1, y+2, w-2, 2, 'P6'); s.rect(x+1, y+4, w-2, 1, 'P3'); s.rect(x+2, y+5, w-4, 17, 'K2'); s.rect(x+2, y+5, w-4, 1, 'N2')
+    for i in range(5):
+        a = x+3+i*18; s.rect(a, y+6, 17, 15, 'P0'); s.rect(a, y+19, 17, 2, 'P3'); s.rect(a, y+19, 17, 1, 'P4'); s.line(a+13, y+7, a+15, y+7, 'P3'); s.px(a+15, y+8, 'P3')
+        if i: s.rect(a-1, y+5, 1, 17, 'P3')
+    s.rect(x+1, y+22, w-2, 5, 'P2'); s.rect(x+1, y+22, w-2, 1, 'N0'); s.rect(x+42, y+24, 12, 2, 'O4')
+
 GROUPS = [  # name, fn, rect, overhead-rows, levels
  ('shelf',   g_shelf,   (8, 8, 96, 64), 0, 4),
  ('bench',   g_bench,   (224, 8, 88, 64), 0, 4),
@@ -266,6 +275,7 @@ GROUPS = [  # name, fn, rect, overhead-rows, levels
  ('desk',    g_desk,    (112, 32, 40, 40), 0, 1),
  ('tv',      g_tv,      (152, 32, 72, 40), 0, 4),
  ('juke',    g_juke,    (8, 168, 32, 32), 0, 4),
+ ('case',    g_case,    (208, 168, 96, 32), 0, 1),
 ]
 
 def room(levels=None):

@@ -3,7 +3,7 @@ import ctypes as C, subprocess, os, glob
 import numpy as np
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 CORE = os.environ.get('MGBA_CORE', '/usr/lib/x86_64-linux-gnu/libretro/mgba_libretro.so')
-ROM = os.environ.get('ROM') or sorted(glob.glob(f'{ROOT}/build/*.gba'))[0]
+ROM = os.environ.get('ROM') or max(glob.glob(f'{ROOT}/build/*.gba'), key=os.path.getmtime)
 BTN = {'B': 0, 'SELECT': 2, 'START': 3, 'UP': 4, 'DOWN': 5, 'LEFT': 6, 'RIGHT': 7, 'A': 8, 'L': 10, 'R': 11}
 class GameInfo(C.Structure): _fields_ = [('path', C.c_char_p), ('data', C.c_void_p), ('size', C.c_size_t), ('meta', C.c_char_p)]
 class Desc(C.Structure): _fields_ = [('flags', C.c_uint64), ('ptr', C.c_void_p), ('offset', C.c_size_t), ('start', C.c_size_t), ('select', C.c_size_t), ('disconnect', C.c_size_t), ('len', C.c_size_t), ('space', C.c_char_p)]

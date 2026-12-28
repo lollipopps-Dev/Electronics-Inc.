@@ -42,6 +42,30 @@ static int opening(void) {
   return fade_skip(0, 32, 18);
 }
 static void logo_draw(void) { for (int i = 0; i < 4; i++) obj(-4 + i * 64, 14, S64, T_LOGO + i * 64, OP_LOGO, 1, 0); rain_draw(26, 0, 0, 240, 156, 1); }
+// Pick one of the three saves. fresh = 1: a place for a new game, 0: which one to continue. Returns 0 when backing out.
+static int slot_pick(int fresh) {
+  int sel = 0, dirty = 1; char b[48]; for (int i = NSLOT - 1; i >= 0; i--) if ((slot_peek(i) == NULL) == fresh) sel = i;
+  for (;;) {
+    if (dirty) {
+      cv_clear(); cv_panel(14, 58, 212, 101, C_CY); cv_titlebar(16, 60, 208, fresh ? "NEW GAME: CHOOSE A SAVE" : "CONTINUE WHICH SHOP?");
+      for (int i = 0; i < NSLOT; i++) {
+        int y = 75 + i * 23; const Save *s = slot_peek(i); cv_rect(19, y, 202, 21, i == sel ? C_M : C_P1); if (i == sel) cv_rect(19, y, 202, 1, C_M5); txt(24, y + 7, fmt(b, "%d", i + 1), C_Y);
+        if (!s) { txt(38, y + 7, "- empty -", i == sel ? C_W : C_P5); continue; }
+        txt(38, y + 2, s->shop, C_W); txtr(216, y + 2, fmt(b, "Day %d", s->day), i == sel ? C_W : C_CY); txt(38, y + 12, loc_info[s->loc].name, i == sel ? C_W : C_G); txtr(216, y + 12, fmt(b, s->cash < 0 ? "-$%d" : "$%d", absi(s->cash)), C_Y);
+      }
+      txt(20, 147, I_A " choose   " I_B " back", C_P5); txtr(220, 147, "SELECT erase", C_P5); dirty = 0;
+    }
+    mframe(); const int full = slot_peek(sel) != NULL;
+    if (key_rep & K_DOWN) { sel = (sel + 1) % NSLOT; dirty = 1; sfx(SFX_MOVE); } if (key_rep & K_UP) { sel = (sel + NSLOT - 1) % NSLOT; dirty = 1; sfx(SFX_MOVE); }
+    if (key_hit & K_B) { sfx(SFX_BACK); return 0; }
+    if (key_hit & K_SELECT && full) { cv_clear(); if (ask("Erase this shop? It can't be brought back.", "ERASE", "KEEP IT")) slot_erase(sel); dirty = 1; }
+    if (key_hit & (K_A | K_START)) {
+      if (!fresh && !full) { sfx(SFX_ERR); continue; }
+      if (fresh && full) { cv_clear(); if (!ask("Start over here? The old shop will be replaced.", "START OVER", "GO BACK")) { dirty = 1; continue; } }
+      sfx(SFX_OK); slot = sel; return 1;
+    }
+  }
+}
 int scene_title(void) {
   static u8 first = 1; static const u16 sky[] = {RGB(2, 1, 8), RGB(5, 2, 13), RGB(11, 4, 19), RGB(21, 5, 21), RGB(30, 11, 21), RGB(31, 21, 17)};
   video_reset(); int quick = !first; title_ready = 0; if (first) quick = opening();
@@ -72,7 +96,7 @@ int scene_title(void) {
       int d = L - 40 + i * 12 - f, drop = d > 0 ? d * d / 12 : 0; if (d == 0) { sfx(SFX_STEP); sparkle_burst(28 + i * 64, 60, 3); }
       if (drop < 90) obj(-4 + i * 64, 14 - drop + (f > L ? isin(f - L) / 100 : 0), S64, T_LOGO + i * 64, OP_LOGO, 1, 0);
     }
-    if (f > L) for (int i = 0, n = 0; i < NACH; i++) if (won >> i & 1) obj(4 + n++ * 15, 142, S16, T_FX + FX_TROPHY, OP_UI, 0, 0);
+    if (f > L) for (int i = 0, n = 0; i < NACH; i++) if (won >> i & 1) { obj(n < 4 ? 2 + n * 12 : 188 + (n - 4) * 14, 143, S16, T_FX + FX_TROPHY, OP_UI, 0, 0); n++; }
     rain_draw(26, 0, 0, 240, 156, 1); star_sky(14, 60);
     if (f > L + 24) {
       title_ready = 1;
@@ -85,7 +109,8 @@ int scene_title(void) {
         if (has && key_hit & (K_UP | K_DOWN)) { sel ^= 1; sfx(SFX_MOVE); dirty = 1; }
         if (key_hit & K_B) { st = 0; dirty = 1; f |= 1; sfx(SFX_BACK); }
         if (t++ > 2 && key_hit & (K_A | K_START)) {
-          sfx(SFX_OK); frame_hook = logo_draw; if (sel == 0) res = 1; else if (!has || ask("Start over? Your old save will be replaced.", "START OVER", "GO BACK")) res = 0; else { cv_clear(); st = 0; dirty = 1; }
+          int full = 0; for (int i = 0; i < NSLOT; i++) full += slot_peek(i) != NULL;
+          sfx(SFX_OK); frame_hook = logo_draw; if (!full) { slot = 0; res = 0; } else if (sel == 0 && full == 1) { slot = save_exists() - 1; res = 1; } else if (slot_pick(sel)) res = !sel; else { cv_clear(); has = save_exists(); st = 0; dirty = 1; }
           frame_hook = NULL;
         }
       }

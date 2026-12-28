@@ -4,8 +4,8 @@ int main(void) {
   for (;;) {
     int cont = scene_title();
     int fresh = !cont || !load_game(); if (!cont) G.ach = save_trophies();
-    if (!fresh) { rnd_seed(G.rng ^ g_frame); music_enable(G.music); }
-    else { G.sold_shops = 0; new_game(300); scene_intro(); music_enable(G.music); new_day(); save_game(); }
+    if (!fresh) { rnd_seed(G.rng ^ g_frame); if (!G.goal_until) goals_roll(); music_enable(G.music); }
+    else { G.sold_shops = 0; G.goal_until = 0; new_game(300); scene_intro(); music_enable(G.music); new_day(); save_game(); }
     for (;;) {
       scene_news();
       int r = scene_shop(); if (!r) break;  // quit to title: progress is kept from the last morning

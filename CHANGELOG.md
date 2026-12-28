@@ -1,5 +1,30 @@
 # Changelog
 
+## [1.0.0] - 2026-12-27
+
+### Added
+- Regulars: all 18 customers remember your last deal, and a friendship of up to four hearts changes how often they come, what they pay and how patient they are
+- Six stories in three chapters each, with a gift at the end. Machines people are looking for turn up a little more often
+- Three weekly goals, with a triple bonus for finishing them all
+- Notebook on L or R in the shop, also in the pause menu: goals and favors, people, collection
+- Collection of all 24 machines with best condition and gold editions
+- Display case with five places. Each piece on show improves your offers by 1%, and mint and gold pieces add 1% more each
+- An employee with one of four talents, who works the counter or the workbench and learns with time
+- Three save slots, with erase
+- Three trophies: Good Neighbor, Full Set and On a Roll
+
+### Changed
+- The SHOP tab has a STAFF page
+- Evening results count wages with the rent
+- With your own brand, customers now and then still bring an old machine your collection is missing
+- Selling the shop keeps your collection and display case
+
+### Fixed
+- The game could freeze when the only machine you could sell was the one the paper called cold
+
+### Compatibility
+- Saves from every earlier version open in the first save slot
+
 ## [0.1.2-beta] - 2026-12-27
 
 ### Fixed

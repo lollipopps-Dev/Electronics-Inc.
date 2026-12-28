@@ -7,12 +7,12 @@
 **Run a retro handheld shop on your Game Boy Advance.**<br>
 Buy it broken. Fix it up. Haggle hard. Light up the neon.
 
-[![Version](https://img.shields.io/badge/version-0.1.2_beta-f04cc0)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.0-f04cc0)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/platform-Game_Boy_Advance-7a44d0)](#play-it)
 [![RetroArch](https://img.shields.io/badge/RetroArch-mGBA_core-3e96ec)](#play-it)
 [![License](https://img.shields.io/badge/license-MIT-20c0b0)](LICENSE)
 
-[**Download the ROM**](rom/ElectronicsInc-v0.1.2-beta.gba?raw=true) · [What's new](#whats-new) · [Play it](#play-it) · [How to play](#how-to-play) · [Build it](#build-it-yourself)
+[**Download the ROM**](rom/ElectronicsInc-v1.0.0.gba?raw=true) · [What's new](#whats-new) · [Play it](#play-it) · [How to play](#how-to-play) · [Build it](#build-it-yourself)
 
 </div>
 
@@ -42,6 +42,31 @@ It's 1998 and everyone is throwing out their old handhelds. You have a toolbox, 
 </table>
 
 ## What's new
+
+### v1.0.0
+
+| | |
+|---|---|
+| **Regulars** | All 18 customers remember you and what you did for them. Treat them well and they pay more and stay patient. Treat them badly and they go cold |
+| **Six stories** | Six regulars ask for favors over three chapters each, with a gift at the end |
+| **Weekly goals** | Three small goals every week, with a triple bonus for the last one |
+| **Notebook** | Press **L** or **R** in the shop for your goals, the people you know and your collection |
+| **Collection and display case** | Find all 24 machines, note their best condition and gold editions, and show off five of them |
+| **An employee** | Hire someone to serve customers or fix machines while you do something else |
+| **Three saves** | Run three shops side by side |
+| **Three new trophies** | Good Neighbor, Full Set and On a Roll |
+
+<div align="center">
+<img src="docs/media/story.png" width="49%" alt="A regular asking for a favor"> <img src="docs/media/floor.png" width="49%" alt="The display case on the shop floor">
+</div>
+
+<div align="center">
+<img src="docs/media/goals.png" width="32%" alt="Weekly goals and favors in the notebook"> <img src="docs/media/people.png" width="32%" alt="The people page with friendship hearts"> <img src="docs/media/collection.png" width="32%" alt="The collection page"><br>
+<img src="docs/media/case.png" width="32%" alt="Choosing what goes in the display case"> <img src="docs/media/staff.png" width="32%" alt="Giving your employee a task"> <img src="docs/media/saves.png" width="32%" alt="Three save slots">
+</div>
+
+<details>
+<summary><b>Earlier versions</b></summary>
 
 ### v0.1.2 Beta
 
@@ -89,11 +114,13 @@ It's 1998 and everyone is throwing out their old handhelds. You have a toolbox, 
 | **New faces** | Ten new customers, five landlords, and personalities that change how people haggle |
 | **Four new upgrades** | Demo TVs, jukebox, toolkit and website |
 
-Saves from every earlier version carry over. The full list is in the [changelog](CHANGELOG.md).
-
 <div align="center">
 <img src="docs/media/lease.png" width="32%" alt="Negotiating the rent with a landlord"> <img src="docs/media/contract.png" width="32%" alt="Signing the lease"> <img src="docs/media/sold.png" width="32%" alt="A SOLD sign on the shop">
 </div>
+
+</details>
+
+Saves from every earlier version carry over. The full list is in the [changelog](CHANGELOG.md).
 
 ## Features
 
@@ -104,8 +131,10 @@ Saves from every earlier version carry over. The full list is in the [changelog]
 - **30 upgrades** in ten lines, most of them visible in the shop, from cardboard boxes to a wall of demo TVs and a neon jukebox.
 - **18 fictional handhelds and 6 home consoles** in five conditions, plus rare gold editions, on a market that moves every day.
 - **A living day.** The light through the window shifts from morning to sunset to neon night while customers browse, queue and play the arcade.
+- **People who remember.** Friendships, six stories, weekly goals and a collection to complete.
+- **Help in the shop.** Hire an employee for the counter or the workbench.
 - **An endgame.** Move, sell up, or finish the shop and launch your own brand of machines.
-- **Battery saves** every morning.
+- **Three battery saves**, written every morning.
 
 <div align="center">
 <img src="docs/media/machines.png" width="100%" alt="All 24 machines in the game">
@@ -125,6 +154,21 @@ Buy all 30 upgrades and the shop stops dealing in other companies' machines. Wha
 <img src="docs/media/designs.png" width="100%" alt="The 16 bodies you can design with">
 </div>
 
+### Regulars and their stories
+
+Every deal, repair and refusal counts towards a friendship, shown as up to four hearts. Friends visit more often, say hello, pay up to 8% more, and give you an extra try when you haggle. Six of them have a story: find a machine in the right condition, or save one that means a lot to them. There is no deadline for finding a machine, repairs are due within four days, and favors pay well over the usual price.
+
+### Your employee
+
+Once you have earned $2,000 in total, hire one of the three people you didn't pick at the start, in the terminal's **SHOP** tab. Each has a different talent and daily wage, and gets better with time.
+
+| Task | What they do |
+|---|---|
+| **Counter** | Serve whoever is waiting while you're away from the counter. Regulars with a story always wait for you |
+| **Workbench** | Fix customer jobs first, then broken stock, and pay for the parts from the register |
+
+They're reliable, but you haggle better and only you do perfect repairs.
+
 ### Moving and selling
 
 Both unlock in the terminal's **SHOP** tab once you have earned $3,000 in total.
@@ -132,7 +176,7 @@ Both unlock in the terminal's **SHOP** tab once you have earned $3,000 in total.
 | | What it costs or pays | What you keep |
 |---|---|---|
 | **Move** | 20 days of the new street's usual rent, and a little reputation | Cash, stock, upgrades and designs |
-| **Sell up** | A price based on your upgrades, stock and reputation | Trophies, and 10% of your money ($300 to $1,500) to start a new shop |
+| **Sell up** | A price based on your upgrades, stock and reputation | Trophies, your collection, and 10% of your money ($300 to $1,500) to start a new shop |
 
 <div align="center">
 <img src="docs/media/office.png" width="32%" alt="The SHOP tab: move, sell up, trophies"> <img src="docs/media/trophy.png" width="32%" alt="Unlocking a trophy"> <img src="docs/media/sale.png" width="32%" alt="The final tally after selling a shop">
@@ -145,8 +189,8 @@ Both unlock in the terminal's **SHOP** tab once you have earned $3,000 in total.
 | **Neon Downtown** | $60 | ★★★ | Crowds of buyers all day | Impatient guests, high rent |
 | **Harbor Walk** | $45 | ★★☆ | Tourists pay 10% extra, more trades | Few repair jobs, rainy days |
 | **Maple Hill** | $30 | ★☆☆ | Cheap, patient, many repairs | Fewer visitors |
-| **Starlight Mall** *(new)* | $72 | ★★★ | Consoles everywhere, and they sell for 12% more | The mall keeps 5% of every sale |
-| **Frostpine** *(new)* | $34 | ★☆☆ | Repairs pay 20% more, rarer finds | Quiet, and parts cost 50% more |
+| **Starlight Mall** | $72 | ★★★ | Consoles everywhere, and they sell for 12% more | The mall keeps 5% of every sale |
+| **Frostpine** | $34 | ★☆☆ | Repairs pay 20% more, rarer finds | Quiet, and parts cost 50% more |
 
 Rents are the usual price. What you pay depends on how well you negotiate, and it goes up a little every week.
 
@@ -157,7 +201,7 @@ Rents are the usual price. What you pay depends on how well you negotiate, and i
 
 ## Play it
 
-1. Download [**`ElectronicsInc-v0.1.2-beta.gba`**](rom/ElectronicsInc-v0.1.2-beta.gba?raw=true) (13.6 MB).
+1. Download [**`ElectronicsInc-v1.0.0.gba`**](rom/ElectronicsInc-v1.0.0.gba?raw=true) (13.6 MB).
 2. In **RetroArch**, open *Online Updater → Core Downloader* and install **Nintendo - Game Boy Advance (mGBA)**.
 3. Choose *Load Content*, select the ROM, and pick the mGBA core.
 
@@ -174,7 +218,7 @@ Tested on RetroArch with the mGBA core. Other GBA emulators and flash cartridges
 | **D-Pad** | Walk | Move / change price |
 | **A** | Interact, serve | Confirm |
 | **B** | Hold to run | Back |
-| **L / R** | | Switch tabs |
+| **L / R** | Open the notebook | Switch tabs |
 | **SELECT** | Open the stock room | |
 | **START** | Pause, stats, help | Confirm a name |
 
@@ -245,6 +289,7 @@ python3 tests/counter.py      # prices, hearts, cash and customer routes
 python3 tests/endgame.py      # max out, build a brand, move, sell the shop, start over
 python3 tests/manual.py       # the repair manual shows once, SELECT reopens it
 python3 tests/oldsave.py      # saves from v0.0.1 and v0.1.0 still open
+python3 tests/life.py         # stories, goals, collection, display case, employee, save slots
 python3 tests/check_art.py    # controls clear of screens, nothing outside a shell
 python3 tests/check_text.py   # bench text fits its panel
 python3 tests/audio.py        # music never drops out and loops cleanly

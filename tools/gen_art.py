@@ -212,6 +212,9 @@ for i in range(len(DEV)):
     scw += [v for xy in pt[7] for v in xy]; crk += list(pt[8])+[0]
     big += s4(ims[0], q)+s4(ims[1], q); ico += s4(ims[2], q)+s4(ims[3], q)
     g = {c(a): c(b) for a, b in zip(DEV[i][4], ('O2','O4','O5'))}; dg.append([g.get(z, z) for z in q])
+def tiny(i):                                             # 16x16, every other pixel of the icon, for the display case
+    o = i*1024; px = [ico[o+(y//8*4+x//8)*32+(y%8)*4+(x%8)//2] >> (x%2*4) & 15 for y in range(32) for x in range(32)]; v = [px[y*64+x*2] for y in range(16) for x in range(16)]
+    return b''.join(bytes(v[(ty*8+y)*16+tx*8+x] | v[(ty*8+y)*16+tx*8+x+1] << 4 for y in range(8) for x in range(0, 8, 2)) for ty in range(2) for tx in range(2))
 PSIZE = len(prt)//len(DEV); roles = [c(q) for q in KIT_ROLE]; kp = b''; kr = b''
 for i in range(len(DEV), len(ALL)):                      # design kits: same layout, stand-in colours never merged
     pt = parts(i); ims = [device(i), device(i, 64, True), device(i, 32), device(i, 32, True)]+list(pt[:4])+list(pt[5:7])
@@ -226,7 +229,7 @@ for i in range(len(DEV), len(ALL)):                      # design kits: same lay
 ix = lambda *n: palbytes([[c(q) for q in n]])[1:1+len(n)]
 emit('pal_kit', kp); emit('kit_role', kr); emit('kit_shell', b''.join(ix(*q[1:]) for q in SHELLS)); emit('kit_btn', b''.join(ix(q[1]) for q in BUTTONS)); emit('kit_scr', b''.join(ix(*q[1:]) for q in SCREENS)); emit('kit_pad', ix('K1', 'W1', 'W0', 'W2'))
 q_ = lambda L: ', '.join(f'"{z[0]}"' for z in L); HDR.append(f'#define NKIT {len(KITS)}\n#define KIT_HAND {KIT_HAND}\n#define NSHELL {len(SHELLS)}\n#define NBTN {len(BUTTONS)}\n#define NSCR {len(SCREENS)}\n#define KIT_NAMES {q_(KITS)}\n#define SHELL_NAMES {q_(SHELLS)}\n#define BTN_NAMES {q_(BUTTONS)}\n#define SCR_NAMES {q_(SCREENS)}\n#define KIT_VALUES {", ".join(str(z[2]) for z in KITS)}')
-emit('spr_parts', prt); emit('dev_screws', bytes(scw)); emit('dev_crack', bytes(crk)); HDR.append(f'#define PARTS_SIZE {PSIZE}'); emit('pal_board', palbytes([BPAL])); HDR.append(f'#define ART_NTYPES {len(DEV)}\n#define ART_NLOOKS {len(CH)}'); emit('spr_dev64', big); emit('spr_dev32', ico); emit('pal_dev', palbytes(dp)); emit('pal_devgold', palbytes(dg))
+emit('spr_parts', prt); emit('dev_screws', bytes(scw)); emit('dev_crack', bytes(crk)); HDR.append(f'#define PARTS_SIZE {PSIZE}'); emit('pal_board', palbytes([BPAL])); HDR.append(f'#define ART_NTYPES {len(DEV)}\n#define ART_NLOOKS {len(CH)}'); emit('spr_dev64', big); emit('spr_dev32', ico); emit('spr_dev16', b''.join(tiny(i) for i in range(len(ALL)))); emit('pal_dev', palbytes(dp)); emit('pal_devgold', palbytes(dg))
 lg = logo(); q = spal([lg]); emit('spr_logo', b''.join(s4(lg, q, x, 0, 64, 64) for x in range(0, 256, 64))); emit('pal_logo', palbytes([q]))
 
 # UI palette is shared by the text canvas and by small effect sprites
