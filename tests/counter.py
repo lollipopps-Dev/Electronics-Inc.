@@ -24,6 +24,11 @@ for i in range(16):
     if kind != 3: assert G(e, 'cash')-c == (tip if kind != 1 else -tip), 'register does not match the price'
     else: assert G(e, 'cash') == c, 'a repair is paid when it is fixed'
     out()
+# ---- also with an almost empty register, friends, enemies and a full display case
+for i in range(12):
+    reset(60); e.write(e.sym['G']+OFF['bond'], bytes([(0, 20, 246)[i % 3]])*18); setG(e, 'case_on', i % 2*31, 'B'); kind = 1+i % 2; seat(kind, 4+i); n = cnt(); e.press('DOWN', 4); e.press('A', 10); e.press('A', 60)
+    assert cnt() != n and G(e, 'cash') >= 0, f'customer {i} refused the suggested price'; out()
+e.write(e.sym['G']+OFF['bond'], bytes(18)); setG(e, 'case_on', 0, 'B')
 # ---- short of cash, but close: they settle for what is in the register
 reset(5000); seat(1, 9); n = cnt(); cap = s32('cap'); setG(e, 'cash', cap); e.press('A', 90); snap(); assert cnt() == n; e.press('A', 60); snap(); assert cnt()[1] == n[1]+1 and G(e, 'cash') == 0; out()
 # ---- nowhere near: a heart each time, then they leave

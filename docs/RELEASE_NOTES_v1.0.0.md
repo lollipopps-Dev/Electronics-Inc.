@@ -41,6 +41,8 @@ Run three shops side by side, and erase the ones you're done with.
 Good Neighbor, Full Set and On a Roll. That makes seven.
 
 ### Also fixed
+Even with an almost empty register, the starred price is now always accepted, and nobody proposes a trade you can't pay for.
+
 The game could freeze when the only machine you could sell was the one the paper called cold. If you ran into that in the beta, it's gone.
 
 ## Play
@@ -55,4 +57,4 @@ Tested in RetroArch with the mGBA core. It has not been tested on real hardware 
 
 **Full list of changes:** [CHANGELOG.md](https://github.com/lollipopps-Dev/Electronics-Inc./blob/claude/nice-cannon-bgpxmt/CHANGELOG.md)
 
-`SHA-256: 96f9b5e3b5f6a45757cbd2ac2837f2949c1587cbca757aa8410a620c2455638f`
+`SHA-256: 89d8daec7c8cbeb7ec2fcec78932ae0286aaa0a8d7bc0e5b1b3a7da60a2f77b0`

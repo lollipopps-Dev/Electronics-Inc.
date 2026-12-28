@@ -20,6 +20,7 @@
 - Selling the shop keeps your collection and display case
 
 ### Fixed
+- With little cash, the suggested price could still be refused. Sellers now settle for what is in the register, and nobody proposes a trade you can't pay for
 - The game could freeze when the only machine you could sell was the one the paper called cold
 
 ### Compatibility

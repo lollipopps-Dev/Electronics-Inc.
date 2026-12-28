@@ -195,7 +195,11 @@ static int make_visitor(Actor *b, Visitor *vp) {
     int t = rnd(NTYPES); while (G.book[t]) t = (t + 1) % NTYPES; Item o = {t, 1 + rnd(3), 0, rnd(NFAULT), 0}; if (item_value(&o) * 6 / 10 <= G.cash) vp->theirs = o;
   }
   if (k == V_BUY || k == V_TRADE) { int best = -999; for (int i = 0; i < G.nstock; i++) { Item *it = &G.stock[i]; if (it->flags & IF_BROKEN) continue; int s = rnd(100) + it->cond * 8 + (look_trait[b->look] == TR_COLLECT && (is_console(it->type) || it->flags & IF_GOLD) ? 50 : 0) + (it->type == G.hot ? 60 : 0) - (it->type == G.cold ? 40 : 0); if (s > best) { best = s; vp->mine = i; } } }
-  if (k == V_REPAIR || k == V_TRADE) { do vp->theirs = random_item(G.rep / 25 + (G.loc == L_HARBOR) + 2 * (G.loc == L_FROST)); while (k == V_TRADE && ((!G.maker && vp->theirs.type == G.stock[vp->mine].type) || vp->theirs.flags & IF_BROKEN)); }
+  if (k == V_REPAIR || k == V_TRADE) {
+    int n = 0; const Item *my = &G.stock[vp->mine >= 0 ? vp->mine : 0];              // nobody proposes a swap you could never pay for
+    do vp->theirs = random_item(G.rep / 25 + (G.loc == L_HARBOR) + 2 * (G.loc == L_FROST)); while (k == V_TRADE && ((!G.maker && vp->theirs.type == my->type) || vp->theirs.flags & IF_BROKEN || item_value(&vp->theirs) - item_value(my) > clampi(G.cash, 0, 99999)) && ++n < 60);
+    if (n == 60) k = vp->kind = V_BUY;
+  }
   if (k == V_REPAIR) { vp->theirs.flags = IF_BROKEN; if (vp->theirs.cond > 3) vp->theirs.cond = 3; }
   return 1;
 }

@@ -149,6 +149,7 @@ int scene_haggle(Visitor *v) {
     limit = ref * (rrange(96, 128) + k) / 100; offer = limit * rrange(o1, o2) / 100; lo = clampi(offer * 100 / o2, ref * (96 + k) / 100, 9999); hi = clampi((offer + 1) * 100 / o1, 0, ref * (128 + k) / 100);
   }
   if (v->kind != V_TRADE) { if (offer < 1) offer = 1; if (limit < 2) limit = 2; }
+  if (v->kind == V_SELL && limit > purse() && ref * 6 / 10 <= purse()) { limit = clampi(purse(), 1, 9999); lo = clampi(lo, 1, limit); hi = clampi(hi, limit, 9999); }      // they can see what is in the register
   cap = limit; int pat = clampi(v->patience + tr->heart + G.upg[U_COUNTER] / 2 + (bond_level(v->look) >= 3) - (bond_level(v->look) < 0), 2, 6), pmax = pat; set_tip(v, offer);
   stage(v, shown, my); card(v, offer, 0, 0); draw_heart_row(5, 101, pat, pmax); slide_in(v); int first = offer;
   if (rnd(100) < 65) { const char *hi = memory_line(b, v->look, 1); if (hi) { if (bond_level(v->look) > 0) mood = FACE_HAPPY; speech(v, hi, 1); mood = v->mood ? FACE_ANGRY : FACE_NEUTRAL; } }
